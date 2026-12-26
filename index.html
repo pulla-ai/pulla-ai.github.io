@@ -1,0 +1,1595 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pulla — 从 Workflow，进化到 Resultflow</title>
+  <meta name="description" content="从 Workflow，进化到 Resultflow。我们必须假设，企业中的一切皆为混沌。源码开放、可自部署的 Pull 式企业 AI 工作台。" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <style>
+    :root {
+      --ink: #1e1b18;
+      --ink-2: #282420;
+      --ink-soft: #4c463f;
+      --muted: #6e685f;
+      --paper: #f6f3ed;
+      --paper-deep: #efe9de;
+      --card: #fbf9f5;
+      --line: #e2dbd0;
+      --line-strong: #d3c9b9;
+      --green: #256c42;
+      --green-bright: #45c47b;
+      --green-soft: #e6f2ea;
+      --amber: #8a4b12;
+      --amber-bright: #e08b3e;
+      --amber-soft: #f5e9dc;
+      --red: #9f2d20;
+      --red-soft: #faeae7;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--paper);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Inter", "Segoe UI", sans-serif;
+      line-height: 1.62;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+    a { color: inherit; text-decoration: none; }
+    button { font-family: inherit; }
+    .container { max-width: 1140px; margin: 0 auto; padding: 0 24px; }
+
+    /* Scroll progress bar */
+    #scrollProgress {
+      position: fixed; top: 0; left: 0; z-index: 60;
+      height: 2.5px; width: 0%;
+      background: linear-gradient(90deg, var(--green), #4aa871, var(--amber-bright));
+      transition: width 0.08s linear;
+      pointer-events: none;
+    }
+
+    /* Nav */
+    header {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(246, 243, 237, 0.88);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid rgba(226, 219, 208, 0.85);
+    }
+    .nav { height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 800; letter-spacing: 0.14em; font-size: 16px; }
+    .brand svg { transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1); }
+    .brand:hover svg { transform: translateY(-1px) scale(1.04); }
+    .nav-links { display: flex; align-items: center; gap: 22px; font-size: 14px; color: var(--ink-soft); font-weight: 500; }
+    .nav-links a { position: relative; padding: 4px 0; transition: color 0.15s ease; }
+    .nav-links a::after {
+      content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1.5px;
+      background: var(--green); transform: scaleX(0); transform-origin: left;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .nav-links a:hover { color: var(--ink); }
+    .nav-links a:hover::after { transform: scaleX(1); }
+    .nav-actions { display: flex; align-items: center; gap: 10px; }
+    .lang-btn {
+      border: 1px solid var(--line); background: var(--card); color: var(--ink);
+      padding: 6px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 600; cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .lang-btn:hover { border-color: var(--ink); background: #fff; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 10px 20px; border-radius: 10px; font-size: 14px; font-weight: 600;
+      border: 1px solid var(--ink); cursor: pointer;
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), background 0.15s ease, box-shadow 0.18s ease, border-color 0.15s ease;
+    }
+    .btn:hover { transform: translateY(-1.5px); }
+    .btn:active { transform: translateY(0); }
+    .btn-primary { background: var(--ink); color: var(--paper); box-shadow: 0 6px 18px rgba(30, 27, 24, 0.14); }
+    .btn-primary:hover { background: #2f2a25; box-shadow: 0 10px 24px rgba(30, 27, 24, 0.2); }
+    .btn-ghost { background: var(--card); color: var(--ink); border-color: var(--line-strong); }
+    .btn-ghost:hover { border-color: var(--ink); background: #fff; }
+    .btn-sm { padding: 6px 14px; font-size: 13px; border-radius: 8px; box-shadow: none; }
+
+    /* Hero with warm paper dot-grid + soft ambient glow */
+    .hero {
+      position: relative;
+      padding: 82px 0 46px;
+      text-align: center;
+      overflow: hidden;
+      background-image:
+        radial-gradient(ellipse 64% 52% at 50% 8%, rgba(37, 108, 66, 0.10), transparent 72%),
+        radial-gradient(ellipse 46% 40% at 86% 24%, rgba(224, 139, 62, 0.10), transparent 70%),
+        radial-gradient(circle, rgba(30, 27, 24, 0.085) 1px, transparent 1.1px);
+      background-size: 100% 100%, 100% 100%, 24px 24px;
+    }
+    .hero::after {
+      content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 96px;
+      background: linear-gradient(to bottom, transparent, var(--paper));
+      pointer-events: none;
+    }
+    .hero > .container { position: relative; z-index: 2; }
+
+    .hero-eyebrow {
+      display: inline-flex; align-items: center; gap: 9px;
+      padding: 6px 15px; border-radius: 999px;
+      background: rgba(230, 242, 234, 0.92); color: var(--green);
+      font-size: 13px; font-weight: 600; border: 1px solid #c2dfcb; margin-bottom: 24px;
+      box-shadow: 0 2px 10px rgba(37, 108, 66, 0.08);
+    }
+    .hero-eyebrow i {
+      width: 8px; height: 8px; border-radius: 50%; background: var(--green);
+      display: inline-block; position: relative;
+      animation: lampPulse 2.4s ease-in-out infinite;
+    }
+    @keyframes lampPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(37, 108, 66, 0.45); opacity: 1; }
+      50% { box-shadow: 0 0 0 6px rgba(37, 108, 66, 0); opacity: 0.85; }
+    }
+    @keyframes amberPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(224, 139, 62, 0.5); }
+      50% { box-shadow: 0 0 0 7px rgba(224, 139, 62, 0); }
+    }
+
+    h1 {
+      font-size: clamp(32px, 4.9vw, 54px);
+      line-height: 1.22; font-weight: 800; letter-spacing: -0.025em;
+      max-width: 960px; margin: 0 auto 20px;
+    }
+    h1 .accent { color: var(--green); }
+    h1 .sub-line { display: block; margin-top: 8px; font-weight: 700; font-size: 0.78em; color: var(--ink-soft); }
+    .hero-sub {
+      font-size: clamp(15.5px, 1.8vw, 18.5px);
+      color: var(--ink-soft); max-width: 790px; margin: 0 auto 30px; text-wrap: balance;
+    }
+    .hero-cta { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; margin-bottom: 34px; }
+
+    /* Install box */
+    .install-box {
+      max-width: 840px; margin: 0 auto; background: var(--ink); color: var(--paper);
+      border-radius: 15px; overflow: hidden; text-align: left;
+      border: 1px solid #312c27;
+      box-shadow: 0 22px 52px rgba(30, 27, 24, 0.16), 0 4px 12px rgba(30, 27, 24, 0.08);
+    }
+    .install-tabs {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 12px; background: var(--ink-2); border-bottom: 1px solid #3a352f; gap: 8px; flex-wrap: wrap;
+    }
+    .tab-group { display: flex; gap: 4px; flex-wrap: wrap; }
+    .tab {
+      border: 0; background: transparent; color: #b7afa4; font-size: 12.5px; font-weight: 600;
+      padding: 5px 11px; border-radius: 6px; cursor: pointer; transition: background 0.15s ease, color 0.15s ease;
+    }
+    .tab:hover { color: #f6f3ed; }
+    .tab.active { background: #3b352e; color: #fff; }
+    .copy-btn {
+      border: 1px solid #4c453d; background: transparent; color: #e6dfd4;
+      font-size: 12px; font-weight: 600; padding: 4px 11px; border-radius: 6px; cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .copy-btn:hover { background: #3b352e; border-color: #6b6156; }
+    .install-code { padding: 18px 22px; font-family: var(--mono); font-size: 13px; line-height: 1.65; overflow-x: auto; white-space: pre; }
+    .install-code .c { color: #9c9387; }
+
+    /* Reveal animation (safe fallback: CSS never permanently hides content) */
+    .reveal {
+      opacity: 0;
+      transform: translateY(18px);
+      transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .reveal.in { opacity: 1; transform: translateY(0); }
+    .reveal-delay-1 { transition-delay: 0.06s; }
+    .reveal-delay-2 { transition-delay: 0.12s; }
+    .reveal-delay-3 { transition-delay: 0.18s; }
+
+    /* Demo */
+    .demo-section { padding: 34px 0 42px; }
+    .frame-card {
+      background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 14px;
+      box-shadow: 0 22px 60px rgba(30, 27, 24, 0.08), 0 2px 8px rgba(30, 27, 24, 0.03);
+      transition: box-shadow 0.25s ease, border-color 0.25s ease;
+    }
+    .frame-card:hover { border-color: var(--line-strong); box-shadow: 0 26px 68px rgba(30, 27, 24, 0.11); }
+    .frame-card img { width: 100%; display: block; border-radius: 12px; border: 1px solid #ece7dd; }
+    .frame-cap { text-align: center; font-size: 13.5px; color: var(--muted); margin: 14px auto 0; max-width: 820px; }
+
+    /* Sections */
+    section.block { padding: 74px 0; border-top: 1px solid var(--line); position: relative; }
+    section.block.warm-band {
+      background: linear-gradient(180deg, rgba(239, 233, 222, 0.55) 0%, rgba(246, 243, 237, 0.4) 100%);
+    }
+    .sec-eyebrow {
+      display: inline-flex; align-items: center; gap: 7px;
+      font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+      color: var(--green); margin-bottom: 10px;
+    }
+    .sec-eyebrow::before { content: ""; width: 16px; height: 2px; border-radius: 2px; background: var(--green); }
+    .sec-head { text-align: center; max-width: 880px; margin: 0 auto 38px; }
+    .sec-head h2 { font-size: clamp(26px, 3.1vw, 35px); font-weight: 800; letter-spacing: -0.02em; margin-bottom: 12px; line-height: 1.25; text-wrap: balance; }
+    .sec-head p { font-size: 16px; color: var(--ink-soft); }
+
+    /* First-Quadrant Evolution Chart (X: Responsibility, Y: Efficiency) */
+    .quad-shell {
+      max-width: 1080px; margin: 0 auto 28px;
+      display: grid; grid-template-columns: 1.32fr 0.68fr; gap: 28px; align-items: center;
+      background: var(--card); border: 1px solid var(--line); border-radius: 22px;
+      padding: 26px 30px;
+      box-shadow: 0 18px 48px rgba(30, 27, 24, 0.06);
+    }
+    .quad-svg-wrap { width: 100%; position: relative; }
+    .quad-svg { width: 100%; height: auto; display: block; overflow: visible; }
+    .q-node { cursor: pointer; transition: opacity 0.25s ease; }
+    .q-node .q-ring { transition: r 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease; }
+    .q-node .q-dot { transition: r 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
+    .q-node.is-dim { opacity: 0.56; }
+    .q-node:hover { opacity: 1; }
+    .q-path { transition: opacity 0.35s ease; }
+    .q-path.is-dim { opacity: 0.22; }
+    .q-axis-label { font-size: 13px; font-weight: 800; fill: var(--ink); letter-spacing: 0.02em; }
+    .q-axis-sub { font-size: 11px; font-weight: 500; fill: var(--muted); }
+    .q-node-label { font-size: 13.5px; font-weight: 800; fill: var(--ink); }
+    .q-node-sub { font-size: 11px; font-weight: 600; fill: var(--muted); }
+    .q-badge-text { font-size: 10.5px; font-weight: 700; }
+
+    .quad-side { display: flex; flex-direction: column; gap: 18px; }
+    .quad-beat-card {
+      padding: 18px 20px; border-radius: 14px;
+      background: #fff; border: 1px solid var(--line);
+      border-left: 3.5px solid var(--green);
+      min-height: 152px;
+      transition: border-left-color 0.25s ease;
+    }
+    .quad-beat-card[data-tone="amber"] { border-left-color: var(--amber); }
+    .quad-beat-card[data-tone="ink"] { border-left-color: var(--ink); }
+    .quad-beat-card[data-tone="red"] { border-left-color: var(--red); }
+    .quad-beat-card[data-tone="green"] { border-left-color: var(--green); background: #f6fbf8; border-color: #c8e3d1; }
+    .quad-beat-tag {
+      display: inline-block; font-size: 11px; font-weight: 800; letter-spacing: 0.06em;
+      text-transform: uppercase; color: var(--muted); margin-bottom: 8px; font-family: var(--mono);
+    }
+    .quad-beat-card[data-tone="amber"] .quad-beat-tag { color: var(--amber); }
+    .quad-beat-card[data-tone="red"] .quad-beat-tag { color: var(--red); }
+    .quad-beat-card[data-tone="green"] .quad-beat-tag { color: var(--green); }
+    .quad-beat-card h3 { font-size: 19px; font-weight: 800; line-height: 1.3; margin-bottom: 8px; color: var(--ink); }
+    .quad-beat-card p { font-size: 14px; color: var(--ink-soft); line-height: 1.62; }
+
+    .quad-nav { display: flex; flex-direction: column; gap: 7px; }
+    .quad-pill {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      width: 100%; padding: 8px 12px; border-radius: 10px;
+      border: 1px solid transparent; background: transparent; cursor: pointer;
+      font-size: 13px; font-weight: 600; color: var(--ink-soft); text-align: left;
+      transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+    }
+    .quad-pill:hover { background: var(--paper-deep); color: var(--ink); }
+    .quad-pill.active { background: #fff; border-color: var(--line-strong); color: var(--ink); font-weight: 700; box-shadow: 0 3px 10px rgba(30,27,24,0.05); }
+    .quad-pill-left { display: inline-flex; align-items: center; gap: 9px; }
+    .quad-pill .q-swatch { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .quad-pill .q-coord { font-family: var(--mono); font-size: 10.5px; color: var(--muted); white-space: nowrap; }
+
+    .principle-quote {
+      max-width: 960px; margin: 0 auto 18px; padding: 20px 28px;
+      border-left: 4px solid var(--green); background: var(--card);
+      border-radius: 0 14px 14px 0; font-size: 15.5px; color: var(--ink);
+      border-top: 1px solid var(--line); border-right: 1px solid var(--line); border-bottom: 1px solid var(--line);
+      box-shadow: 0 6px 22px rgba(30, 27, 24, 0.045);
+    }
+    .sop-line {
+      max-width: 820px; margin: 0 auto 30px; text-align: center;
+      font-size: 15px; color: var(--ink-soft); line-height: 1.65;
+    }
+    .sop-line b { color: var(--ink); }
+
+    /* Interactive Resultflow Simulator */
+    .sim-shell {
+      max-width: 1040px; margin: 0 auto;
+      background: var(--card);
+      border: 1px solid var(--line-strong);
+      border-radius: 22px;
+      overflow: hidden;
+      box-shadow: 0 26px 68px rgba(30, 27, 24, 0.10);
+    }
+    .sim-topbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      padding: 12px 18px;
+      background: var(--paper-deep);
+      border-bottom: 1px solid var(--line);
+      font-size: 12.5px; color: var(--ink-soft);
+    }
+    .sim-title-row { display: flex; align-items: center; gap: 10px; font-weight: 700; color: var(--ink); }
+    .sim-dots { display: inline-flex; gap: 5px; }
+    .sim-dots span { width: 9px; height: 9px; border-radius: 50%; background: #cfc6b7; }
+    .sim-dots span:nth-child(1) { background: #d68a7c; }
+    .sim-dots span:nth-child(2) { background: #dfb772; }
+    .sim-dots span:nth-child(3) { background: #7cb38e; }
+    .sim-badge {
+      padding: 3px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700;
+      background: var(--card); border: 1px solid var(--line); color: var(--muted);
+    }
+    .sim-badge.ok { background: var(--green-soft); color: var(--green); border-color: #c2dfcb; }
+    .sim-badge.warn { background: var(--amber-soft); color: var(--amber); border-color: #e2c5a6; }
+    .sim-badge.err { background: var(--red-soft); color: var(--red); border-color: #eac0ba; }
+
+    .sim-grid { display: grid; grid-template-columns: 1.08fr 0.92fr; min-height: 368px; }
+    .sim-left {
+      background: var(--ink); color: #ece6dc; padding: 20px 22px;
+      display: flex; flex-direction: column; justify-content: space-between; gap: 14px;
+    }
+    .sim-pane-head {
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 12px; color: #b4aba0; font-weight: 600; padding-bottom: 10px;
+      border-bottom: 1px solid #35302a;
+    }
+    .sim-ctx {
+      font-family: var(--mono); font-size: 11.5px; color: #c7bfb3;
+      background: #2b2622; padding: 2px 8px; border-radius: 999px;
+    }
+    .sim-log { display: flex; flex-direction: column; gap: 10px; flex: 1; font-size: 13px; }
+    .log-item {
+      padding: 10px 13px; border-radius: 11px; line-height: 1.5;
+      border: 1px solid #37312b; background: #26221e;
+      animation: msgIn 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    @keyframes msgIn {
+      from { opacity: 0; transform: translateY(7px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .log-item .who { font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; margin-bottom: 3px; color: #b4aba0; }
+    .log-item.engine { background: rgba(37, 108, 66, 0.16); border-color: rgba(69, 196, 123, 0.35); color: #dff3e6; }
+    .log-item.engine .who { color: var(--green-bright); }
+    .log-item.reject { background: rgba(159, 45, 32, 0.18); border-color: rgba(235, 118, 101, 0.42); color: #fce3de; }
+    .log-item.reject .who { color: #f19488; }
+    .log-item.receipt { background: rgba(37, 108, 66, 0.22); border-color: rgba(69, 196, 123, 0.48); color: #e8f8ee; font-family: var(--mono); font-size: 12px; }
+    .log-item.receipt .who { font-family: inherit; color: var(--green-bright); }
+
+    .sim-right {
+      background:
+        radial-gradient(circle, rgba(30, 27, 24, 0.06) 1px, transparent 1.1px),
+        var(--card);
+      background-size: 20px 20px;
+      padding: 20px 22px;
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .sim-right .sim-pane-head { color: var(--muted); border-bottom-color: var(--line); }
+    .track { position: relative; display: flex; flex-direction: column; gap: 10px; }
+    .track::before {
+      content: ""; position: absolute; left: 20px; top: 22px; bottom: 22px; width: 2.5px;
+      background: var(--line-strong); border-radius: 2px;
+    }
+    .step-node {
+      position: relative; display: flex; align-items: flex-start; gap: 12px;
+      padding: 11px 13px; border-radius: 13px;
+      background: #fff; border: 1px solid var(--line);
+      transition: border-color 0.25s ease, background 0.25s ease, box-shadow 0.25s ease, transform 0.2s ease;
+    }
+    .step-node.done { border-color: #b7dec4; background: #f5fbf7; }
+    .step-node.active { border-color: #e3c29f; background: #fffaf4; box-shadow: 0 6px 18px rgba(138, 75, 18, 0.08); }
+    .step-node.locked { background: #f3eee5; border-style: dashed; border-color: #cbc0ae; }
+    .step-node.unlocked { background: #f2faf5; border-color: #8cc9a3; box-shadow: 0 8px 22px rgba(37, 108, 66, 0.12); }
+    .step-node.shake {
+      border-color: #d97b70; background: #fff5f3;
+      animation: nodeShake 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+    }
+    @keyframes nodeShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-5px); }
+      40% { transform: translateX(5px); }
+      60% { transform: translateX(-3px); }
+      80% { transform: translateX(3px); }
+    }
+    .lamp {
+      position: relative; z-index: 2; flex-shrink: 0;
+      width: 24px; height: 24px; border-radius: 50%; margin-top: 1px; margin-left: -4px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 800;
+      background: #e9e2d7; color: var(--muted); border: 2px solid #fff;
+      transition: background 0.3s ease, color 0.3s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .step-node.done .lamp { background: var(--green); color: #fff; transform: scale(1.04); }
+    .step-node.active .lamp { background: var(--amber); color: #fff; animation: amberPulse 2s ease-in-out infinite; }
+    .step-node.locked .lamp { background: #8f8578; color: #fff; }
+    .step-node.unlocked .lamp { background: var(--green); color: #fff; }
+    .step-node.shake .lamp { background: var(--red); color: #fff; }
+    .step-body { flex: 1; min-width: 0; }
+    .step-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .step-name { font-size: 13.5px; font-weight: 700; color: var(--ink); }
+    .step-tag {
+      font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 999px; white-space: nowrap;
+      background: var(--paper-deep); color: var(--muted);
+    }
+    .step-node.done .step-tag { background: var(--green-soft); color: var(--green); }
+    .step-node.active .step-tag { background: var(--amber-soft); color: var(--amber); }
+    .step-node.unlocked .step-tag { background: var(--green-soft); color: var(--green); }
+    .step-node.shake .step-tag { background: var(--red-soft); color: var(--red); }
+    .step-file { font-family: var(--mono); font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+    .preview-chip {
+      margin-top: 7px; padding: 7px 9px; border-radius: 8px;
+      background: rgba(37, 108, 66, 0.08); border: 1px solid #c3e2ce;
+      font-family: var(--mono); font-size: 11px; color: var(--green); line-height: 1.45;
+      animation: msgIn 0.3s ease both;
+    }
+
+    .sim-controls {
+      position: relative;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      padding: 14px 18px; background: var(--paper-deep); border-top: 1px solid var(--line);
+    }
+    .sim-auto-bar {
+      position: absolute; top: -1px; left: 0; height: 2.5px; width: 0%;
+      background: linear-gradient(90deg, var(--green), var(--amber-bright));
+      pointer-events: none;
+    }
+    .sim-btn-group { display: flex; gap: 8px; flex-wrap: wrap; }
+    .sim-right-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .sim-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 8px 14px; border-radius: 9px; font-size: 13px; font-weight: 600;
+      border: 1px solid var(--line-strong); background: var(--card); color: var(--ink); cursor: pointer;
+      transition: transform 0.14s ease, background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .sim-btn:hover { transform: translateY(-1px); border-color: var(--ink); background: #fff; }
+    .sim-btn.active-step { border-color: var(--ink); background: var(--ink); color: var(--paper); box-shadow: 0 4px 12px rgba(30, 27, 24, 0.14); }
+    .sim-btn.warn { border-color: #dfbf9d; background: #fff9f2; color: var(--amber); }
+    .sim-btn.warn:hover { border-color: var(--amber); background: #fff3e4; }
+    .sim-btn.warn.active-step { border-color: var(--amber); background: var(--amber); color: #fff; }
+    .sim-btn.go { border-color: #b7dec4; background: var(--green-soft); color: var(--green); }
+    .sim-btn.go:hover { border-color: var(--green); background: #d6ecde; }
+    .sim-btn.go.active-step { border-color: var(--green); background: var(--green); color: #fff; }
+    .sim-btn.reset { border-color: transparent; background: transparent; color: var(--muted); padding: 7px 10px; }
+    .sim-btn.reset:hover { color: var(--ink); background: rgba(30, 27, 24, 0.06); border-color: transparent; }
+    .sim-auto-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 11px; border-radius: 999px; font-size: 11.5px; font-weight: 700;
+      border: 1px solid var(--line-strong); background: var(--card); color: var(--ink-soft); cursor: pointer;
+      transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+    }
+    .sim-auto-pill:hover { border-color: var(--ink); color: var(--ink); }
+    .sim-auto-pill i {
+      width: 6px; height: 6px; border-radius: 50%; background: var(--green);
+      animation: lampPulse 1.8s ease-in-out infinite;
+    }
+    .sim-auto-pill.paused i { display: none; }
+
+    /* Case grid */
+    .case-pill {
+      display: inline-block; padding: 8px 18px; border-radius: 999px;
+      background: var(--card); border: 1px solid var(--line); color: var(--ink-soft);
+      font-size: 13.5px; font-weight: 600; margin-top: 16px;
+    }
+    .case-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
+    .case-shot {
+      background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+      padding: 10px; box-shadow: 0 10px 28px rgba(30, 27, 24, 0.05);
+      cursor: zoom-in;
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.22s ease;
+    }
+    .case-shot:hover { transform: translateY(-3px); border-color: var(--line-strong); box-shadow: 0 18px 38px rgba(30, 27, 24, 0.10); }
+    .case-shot img { width: 100%; display: block; border-radius: 10px; border: 1px solid #ece7dd; }
+    .case-shot .cap { padding: 10px 6px 4px; font-size: 13px; color: var(--ink-soft); text-align: center; }
+    .case-shot .cap b { color: var(--ink); }
+
+    /* 4 Pillars with smooth hover/focus/tap detail drawer */
+    .feat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; align-items: start; }
+    .feat {
+      background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 28px 30px;
+      position: relative; overflow: hidden; cursor: pointer; outline: none;
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease, border-color 0.24s ease, background 0.24s ease;
+    }
+    .feat:hover, .feat:focus-visible, .feat.expanded {
+      transform: translateY(-3px); border-color: #b7dec4; background: #fff;
+      box-shadow: 0 18px 40px rgba(30, 27, 24, 0.09);
+    }
+    .feat.amber-card:hover, .feat.amber-card:focus-visible, .feat.amber-card.expanded {
+      border-color: #e0bf9b;
+    }
+    .feat::before {
+      content: ""; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+      background: var(--green); opacity: 0; transition: opacity 0.22s ease;
+    }
+    .feat.amber-card::before { background: var(--amber); }
+    .feat:hover::before, .feat:focus-visible::before, .feat.expanded::before { opacity: 1; }
+    .feat-head-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .feat-icon {
+      width: 36px; height: 36px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center;
+      font-size: 14px; font-weight: 800; background: var(--green-soft); color: var(--green);
+    }
+    .feat-icon.amber { background: var(--amber-soft); color: var(--amber); }
+    .feat-hint {
+      font-size: 11.5px; font-weight: 600; color: var(--muted);
+      display: inline-flex; align-items: center; gap: 4px;
+      transition: color 0.2s ease, opacity 0.2s ease;
+    }
+    .feat-hint .chev { display: inline-block; transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1); }
+    .feat:hover .feat-hint, .feat:focus-visible .feat-hint, .feat.expanded .feat-hint { color: var(--green); }
+    .feat.amber-card:hover .feat-hint, .feat.amber-card:focus-visible .feat-hint, .feat.amber-card.expanded .feat-hint { color: var(--amber); }
+    .feat:hover .feat-hint .chev, .feat:focus-visible .feat-hint .chev, .feat.expanded .feat-hint .chev { transform: rotate(180deg); }
+    .feat h3 { font-size: 19px; font-weight: 700; margin-bottom: 9px; }
+    .feat p { font-size: 14.5px; color: var(--ink-soft); }
+    .feat code { font-family: var(--mono); font-size: 12.5px; background: #ede8df; padding: 1px 5px; border-radius: 4px; color: var(--ink); }
+    .feat-detail {
+      display: grid; grid-template-rows: 0fr;
+      transition: grid-template-rows 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .feat-detail-inner { overflow: hidden; }
+    .feat:hover .feat-detail, .feat:focus-visible .feat-detail, .feat.expanded .feat-detail {
+      grid-template-rows: 1fr;
+    }
+    .feat-detail-list {
+      list-style: none; margin-top: 16px; padding-top: 14px;
+      border-top: 1px dashed var(--line-strong);
+      display: flex; flex-direction: column; gap: 9px;
+      font-size: 13.5px; color: var(--ink-soft); line-height: 1.58;
+      opacity: 0; transform: translateY(6px);
+      transition: opacity 0.25s ease 0.05s, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1) 0.05s;
+    }
+    .feat:hover .feat-detail-list, .feat:focus-visible .feat-detail-list, .feat.expanded .feat-detail-list {
+      opacity: 1; transform: translateY(0);
+    }
+    .feat-detail-list li { position: relative; padding-left: 16px; }
+    .feat-detail-list li::before {
+      content: ""; position: absolute; left: 0; top: 8px;
+      width: 6px; height: 6px; border-radius: 50%; background: var(--green);
+    }
+    .feat.amber-card .feat-detail-list li::before { background: var(--amber); }
+
+    /* MCP & Scope band */
+    .split-grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 18px; }
+    .panel {
+      background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 28px 30px;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .panel:hover { transform: translateY(-2px); box-shadow: 0 14px 32px rgba(30, 27, 24, 0.07); }
+    .panel.dark { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+    .panel h3 { font-size: 20px; font-weight: 700; margin-bottom: 14px; }
+    .panel ul { list-style: none; display: flex; flex-direction: column; gap: 11px; font-size: 14.5px; color: var(--ink-soft); }
+    .panel.dark ul { color: #d8d0c4; }
+    .panel li b { color: var(--ink); }
+    .panel.dark li b { color: #fff; }
+    .panel code { font-family: var(--mono); font-size: 12.5px; background: #ede8df; padding: 1px 5px; border-radius: 4px; color: var(--ink); }
+    .panel-link { display: inline-block; margin-top: 18px; font-size: 14px; font-weight: 700; color: var(--green); }
+    .panel-link:hover { text-decoration: underline; }
+
+    /* Builder note */
+    .note-card {
+      max-width: 860px; margin: 0 auto;
+      display: grid; grid-template-columns: 38px 1fr; gap: 22px; align-items: start;
+      background: var(--card); border: 1px solid var(--line-strong); border-radius: 20px;
+      padding: 34px 36px;
+      box-shadow: 0 14px 38px rgba(30, 27, 24, 0.055);
+    }
+    .note-rail {
+      display: flex; flex-direction: column; align-items: center; gap: 14px; padding-top: 6px;
+      position: relative;
+    }
+    .note-rail::before {
+      content: ""; position: absolute; top: 10px; bottom: 10px; width: 2.5px;
+      background: #d8cfc0; border-radius: 2px;
+    }
+    .note-rail span {
+      position: relative; z-index: 2; width: 12px; height: 12px; border-radius: 50%;
+      background: var(--green); box-shadow: 0 0 0 4px var(--card);
+    }
+    .note-rail span:last-child { background: var(--amber); }
+    .note-label { font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--amber); margin-bottom: 10px; }
+    .note-card h3 { font-size: 22px; font-weight: 800; letter-spacing: -0.015em; margin-bottom: 14px; }
+    .note-body { font-size: 15.5px; color: var(--ink-soft); line-height: 1.78; display: flex; flex-direction: column; gap: 11px; }
+    .note-body b { color: var(--ink); }
+    .note-sign { margin-top: 16px; font-size: 13.5px; color: var(--muted); font-weight: 600; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+    .note-sign a { color: var(--green); font-weight: 700; }
+    .note-sign a:hover { text-decoration: underline; }
+
+    /* Lightbox */
+    .lightbox {
+      position: fixed; inset: 0; z-index: 90; background: rgba(18, 16, 14, 0.88);
+      backdrop-filter: blur(6px);
+      display: none; align-items: center; justify-content: center; padding: 28px; cursor: zoom-out;
+    }
+    .lightbox.open { display: flex; animation: fadeIn 0.18s ease both; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    .lightbox img { max-width: 96vw; max-height: 90vh; border-radius: 12px; box-shadow: 0 24px 64px rgba(0,0,0,0.45); }
+
+    /* Footer */
+    footer { border-top: 1px solid var(--line); padding: 40px 0 50px; font-size: 13.5px; color: var(--muted); background: var(--paper-deep); }
+    .foot-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; }
+    .foot-links { display: flex; gap: 20px; flex-wrap: wrap; }
+    .foot-links a:hover { color: var(--ink); }
+
+    @media (max-width: 900px) {
+      .sim-grid, .quad-shell { grid-template-columns: 1fr; }
+      .quad-shell { padding: 20px 18px; }
+      .case-grid, .feat-grid, .split-grid { grid-template-columns: 1fr; }
+      .nav-links { display: none; }
+      .hero { padding-top: 56px; }
+      .note-card { grid-template-columns: 1fr; padding: 26px 24px; }
+      .note-rail { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+      .reveal { opacity: 1 !important; transform: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div id="scrollProgress"></div>
+
+  <header>
+    <div class="container nav">
+      <a class="brand" href="#">
+        <svg width="24" height="24" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <line x1="18.2" y1="13.5" x2="18.2" y2="50.5" stroke="#c8c0b2" stroke-width="2.8" stroke-linecap="round"/>
+          <circle cx="18.2" cy="13.5" r="5.8" fill="#256c42"/>
+          <rect x="29.4" y="9.9" width="22.2" height="7.2" rx="3.6" fill="#1e1b18"/>
+          <circle cx="18.2" cy="32" r="5.8" fill="#256c42"/>
+          <rect x="29.4" y="28.4" width="16.4" height="7.2" rx="3.6" fill="#1e1b18"/>
+          <circle cx="18.2" cy="50.5" r="5.8" fill="#8a4b12"/>
+          <rect x="29.4" y="46.9" width="10.8" height="7.2" rx="3.6" fill="#b89878"/>
+        </svg>
+        <span>PULLA</span>
+      </a>
+      <nav class="nav-links">
+        <a href="#why" data-i18n="navWhy">为什么是 Pulla</a>
+        <a href="#playground" data-i18n="navSim">互动灯轨</a>
+        <a href="#case" data-i18n="navCase">真实案例</a>
+        <a href="#mechanisms" data-i18n="navMech">核心机制</a>
+        <a href="docs/" data-i18n="navDocs">帮助文档</a>
+      </nav>
+      <div class="nav-actions">
+        <button id="langToggle" class="lang-btn" type="button">EN</button>
+        <a class="btn btn-primary btn-sm" href="https://github.com/pulla-ai/pulla">GitHub</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container">
+        <div class="hero-eyebrow"><i></i><span data-i18n="badge">Resultflow · 企业 AI 工作台</span></div>
+        <h1 data-i18n-html="heroTitle">从 Workflow，进化到 <span class="accent">Resultflow</span>。<span class="sub-line">我们必须假设，企业中的一切皆为混沌。</span></h1>
+        <p class="hero-sub" data-i18n="heroSub">源码开放、可自部署的 Pull 式企业 AI 工作台 —— 把解题自由还给 Harness，把注意力拉回、能力封印、工单飞轮与技能飞轮交给系统。</p>
+        <div class="hero-cta">
+          <a class="btn btn-primary" href="https://github.com/pulla-ai/pulla" data-i18n="ctaGithub">查看 GitHub 仓库 →</a>
+          <a class="btn btn-ghost" href="#playground" data-i18n="ctaSim">点两下体验灯轨</a>
+          <a class="btn btn-ghost" href="docs/" data-i18n="ctaDocs">阅读帮助文档</a>
+        </div>
+
+        <div class="install-box">
+          <div class="install-tabs">
+            <div class="tab-group">
+              <button class="tab active" data-tab="cn" data-i18n="tabCn">国内镜像</button>
+              <button class="tab" data-tab="unix">macOS / Linux</button>
+              <button class="tab" data-tab="win">Windows</button>
+              <button class="tab" data-tab="docker">Docker</button>
+            </div>
+            <button id="copyBtn" class="copy-btn" type="button" data-i18n="copy">复制</button>
+          </div>
+          <div id="installCode" class="install-code"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="demo-section">
+      <div class="container reveal">
+        <div class="frame-card">
+          <img src="assets/demo-green-lamps.gif" alt="Pulla live Resultflow demo" />
+        </div>
+        <p class="frame-cap" data-i18n="demoCap">左侧保留 Harness 自由探索解题；右侧沿着 Resultflow 持续锚定「现在还需要什么？」——每份真实原件落盘后逐盏点亮绿灯，前置齐备后解封外部工具。</p>
+      </div>
+    </section>
+
+    <section id="why" class="block">
+      <div class="container">
+        <div class="sec-head reveal">
+          <div class="sec-eyebrow" data-i18n="whyTag">范式演进</div>
+          <h2 data-i18n="whyTitle">模型越聪明，越该从编排 Action 转向锚定 Result</h2>
+          <p data-i18n="whySub">横轴是企业必须扛的责任，纵轴是 Agent 释放的效率——四条路线落在同一张第一象限里。</p>
+        </div>
+
+        <div class="quad-shell reveal reveal-delay-1" id="quadShell">
+          <div class="quad-svg-wrap">
+            <svg class="quad-svg" viewBox="0 0 600 420" role="img" aria-label="Responsibility vs Efficiency Quadrant">
+              <defs>
+                <pattern id="qDots" width="22" height="22" patternUnits="userSpaceOnUse">
+                  <circle cx="2" cy="2" r="1.1" fill="#d8d0c3" opacity="0.7" />
+                </pattern>
+                <radialGradient id="qGreenGlow" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="#256c42" stop-opacity="0.16" />
+                  <stop offset="100%" stop-color="#256c42" stop-opacity="0" />
+                </radialGradient>
+                <marker id="arrInk" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+                  <path d="M1,1 L7,4 L1,7" fill="none" stroke="#1e1b18" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+                </marker>
+                <marker id="arrRed" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto">
+                  <path d="M1,1 L6,3.5 L1,6" fill="none" stroke="#9f2d20" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                </marker>
+                <marker id="arrGreen" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+                  <path d="M1,1 L7,4 L1,7" fill="none" stroke="#256c42" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+                </marker>
+              </defs>
+
+              <!-- First quadrant background -->
+              <rect x="74" y="42" width="484" height="316" rx="10" fill="url(#qDots)" />
+              <line x1="74" y1="200" x2="558" y2="200" stroke="#e5ddd1" stroke-width="1.2" stroke-dasharray="4 5" />
+              <line x1="316" y1="42" x2="316" y2="358" stroke="#e5ddd1" stroke-width="1.2" stroke-dasharray="4 5" />
+
+              <!-- Target zone subtle highlight (top-right) -->
+              <rect x="330" y="54" width="214" height="132" rx="14" fill="url(#qGreenGlow)" />
+              <rect x="330" y="54" width="214" height="132" rx="14" fill="none" stroke="#b9dec6" stroke-width="1" stroke-dasharray="4 4" opacity="0.85" />
+
+              <!-- Axes (First quadrant only) -->
+              <line x1="74" y1="358" x2="564" y2="358" stroke="#1e1b18" stroke-width="2" marker-end="url(#arrInk)" />
+              <line x1="74" y1="358" x2="74" y2="36" stroke="#1e1b18" stroke-width="2" marker-end="url(#arrInk)" />
+              <text x="548" y="385" text-anchor="end" class="q-axis-label" data-i18n="qAxisX">责任 →</text>
+              <text x="548" y="401" text-anchor="end" class="q-axis-sub" data-i18n="qAxisXSub">可控 · 可沉淀 · 飞轮</text>
+              <text x="64" y="22" text-anchor="start" class="q-axis-label" data-i18n="qAxisY">↑ 效率</text>
+              <text x="88" y="60" text-anchor="start" class="q-axis-sub" data-i18n="qAxisYSub">自主解题</text>
+              <text x="70" y="378" text-anchor="end" class="q-axis-sub">0</text>
+
+              <!-- Connecting trajectories (routed cleanly away from all text labels) -->
+              <path id="qpDrop" class="q-path" d="M 162 132 C 132 184, 132 224, 162 268" fill="none" stroke="#9f2d20" stroke-width="2" stroke-dasharray="5 5" marker-end="url(#arrRed)" />
+              <text id="qtDrop" class="q-path q-badge-text" x="108" y="188" text-anchor="middle" fill="#9f2d20" data-i18n="qArcDrop">硬约束</text>
+
+              <path id="qpFromH" class="q-path" d="M 184 96 C 254 54, 366 54, 434 94" fill="none" stroke="#256c42" stroke-width="2.1" stroke-dasharray="6 5" marker-end="url(#arrGreen)" />
+              <path id="qpFromW" class="q-path" d="M 464 274 C 504 218, 504 170, 466 126" fill="none" stroke="#256c42" stroke-width="2.1" stroke-dasharray="6 5" marker-end="url(#arrGreen)" />
+
+              <!-- Node 0: Workflow (high responsibility, low efficiency) -->
+              <g class="q-node" data-q="0" transform="translate(450, 290)">
+                <circle class="q-ring" r="24" fill="#8a4b12" opacity="0.12" />
+                <circle class="q-dot" r="9" fill="#8a4b12" stroke="#fbf9f5" stroke-width="2.5" />
+                <text x="-20" y="3" text-anchor="end" class="q-node-label">Workflow</text>
+                <text x="-20" y="19" text-anchor="end" class="q-node-sub" data-i18n="qWSub">稳，但越来越脆</text>
+              </g>
+
+              <!-- Node 1: Harness (low responsibility, high efficiency) -->
+              <g class="q-node" data-q="1" transform="translate(170, 110)">
+                <circle class="q-ring" r="24" fill="#1e1b18" opacity="0.10" />
+                <circle class="q-dot" r="9" fill="#1e1b18" stroke="#fbf9f5" stroke-width="2.5" />
+                <text x="20" y="8" text-anchor="start" class="q-node-label">Harness</text>
+                <text x="20" y="24" text-anchor="start" class="q-node-sub" data-i18n="qHSub">爽，但悬空</text>
+              </g>
+
+              <!-- Node 2: Locked Harness (low responsibility, low efficiency) -->
+              <g class="q-node" data-q="2" transform="translate(170, 290)">
+                <circle class="q-ring" r="24" fill="#9f2d20" opacity="0.10" />
+                <circle class="q-dot" r="9" fill="#9f2d20" stroke="#fbf9f5" stroke-width="2.5" />
+                <text x="20" y="3" text-anchor="start" class="q-node-label" data-i18n="qLTitle">强约束 Harness</text>
+                <text x="20" y="19" text-anchor="start" class="q-node-sub" data-i18n="qLSub">两头不讨好</text>
+              </g>
+
+              <!-- Node 3: Pulla Resultflow (high responsibility, high efficiency) -->
+              <g class="q-node" data-q="3" transform="translate(450, 108)">
+                <circle class="q-ring" r="28" fill="#256c42" opacity="0.18" />
+                <circle class="q-dot" r="11" fill="#256c42" stroke="#fbf9f5" stroke-width="3" />
+                <text x="-20" y="8" text-anchor="end" class="q-node-label" style="fill:#1c5634;">Resultflow</text>
+                <text x="-20" y="24" text-anchor="end" class="q-node-sub" style="fill:#256c42;" data-i18n="qRSub">Pulla · 目标解</text>
+              </g>
+            </svg>
+          </div>
+
+          <div class="quad-side">
+            <div class="quad-beat-card" id="quadBeatCard" data-tone="amber">
+              <span class="quad-beat-tag" id="quadBeatTag">01 / 04</span>
+              <h3 id="quadBeatTitle">Workflow 局势很危险，但企业离不开</h3>
+              <p id="quadBeatDesc">规则越补越脆，效率锁死在低位；可没有它，企业就守不住可控、沉淀与飞轮。</p>
+            </div>
+            <div class="quad-nav" id="quadNav">
+              <button class="quad-pill active" type="button" data-q="0">
+                <span class="quad-pill-left"><span class="q-swatch" style="background:var(--amber)"></span><span data-i18n="qn0">Workflow</span></span>
+                <span class="q-coord" data-i18n="qc0">高责任 · 低效率</span>
+              </button>
+              <button class="quad-pill" type="button" data-q="1">
+                <span class="quad-pill-left"><span class="q-swatch" style="background:var(--ink)"></span><span data-i18n="qn1">开放 Harness</span></span>
+                <span class="q-coord" data-i18n="qc1">低责任 · 高效率</span>
+              </button>
+              <button class="quad-pill" type="button" data-q="2">
+                <span class="quad-pill-left"><span class="q-swatch" style="background:var(--red)"></span><span data-i18n="qn2">强约束 Harness</span></span>
+                <span class="q-coord" data-i18n="qc2">低责任 · 低效率</span>
+              </button>
+              <button class="quad-pill" type="button" data-q="3">
+                <span class="quad-pill-left"><span class="q-swatch" style="background:var(--green)"></span><span data-i18n="qn3">Pulla Resultflow</span></span>
+                <span class="q-coord" data-i18n="qc3">高责任 · 高效率</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="principle-quote reveal reveal-delay-2" data-i18n-html="principleQuote">
+          <b>Agent 时代企业化的第一性原理</b>：既然一切皆为混沌，能交给 Agent 的就全部交给 Agent——在流程或代码里穷举 case 注定追不上现实。把解题自由还给智能，把<b>可控、可沉淀与飞轮</b>交给系统。
+        </div>
+        <p class="sop-line reveal reveal-delay-1" data-i18n-html="sopLine"><b>SOP 用来托住下限，不该用来锁死顶尖员工和 Agent 的上限。</b> 在守住结果边界的前提下，Agent 可以跳出死板流程，自由地、甚至超标准地完成任务。</p>
+        <div class="frame-card reveal reveal-delay-2">
+          <img id="archImg" src="assets/architecture-vs-workflow-3col-cn.png" alt="Architecture comparison" />
+        </div>
+      </div>
+    </section>
+
+    <section id="playground" class="block warm-band">
+      <div class="container">
+        <div class="sec-head reveal">
+          <div class="sec-eyebrow" data-i18n="simTag">亲手试一下</div>
+          <h2 data-i18n="simTitle">Resultflow 互动灯轨</h2>
+          <p data-i18n="simSub">不用装环境，点下面三个按钮，感受「注意力拉回」和「能力封印」到底是怎么锁住边界的。</p>
+        </div>
+
+        <div class="sim-shell reveal reveal-delay-1">
+          <div class="sim-topbar">
+            <div class="sim-title-row">
+              <span class="sim-dots"><span></span><span></span><span></span></span>
+              <span data-i18n="simOrderName">工单 · 月度对账与结账入账（演示）</span>
+            </div>
+            <span id="simStatusBadge" class="sim-badge warn">待补原件 1/4</span>
+          </div>
+
+          <div class="sim-grid">
+            <div class="sim-left">
+              <div>
+                <div class="sim-pane-head">
+                  <span data-i18n="simLeftHead">Harness 自由解题区</span>
+                  <span id="simCtx" class="sim-ctx">context 11.4%</span>
+                </div>
+                <div id="simLog" class="sim-log" style="margin-top:12px;"></div>
+              </div>
+            </div>
+
+            <div class="sim-right">
+              <div class="sim-pane-head">
+                <span data-i18n="simRightHead">Resultflow 系统引擎</span>
+                <span id="simProgressText" style="font-weight:700;color:var(--green);">1 / 4</span>
+              </div>
+              <div id="simTrack" class="track"></div>
+            </div>
+          </div>
+
+          <div class="sim-controls">
+            <div id="simAutoBar" class="sim-auto-bar"></div>
+            <div class="sim-btn-group">
+              <button id="btnWrongFile" class="sim-btn warn" type="button" data-i18n="simBtnWrong">① 失忆交错文件</button>
+              <button id="btnDeliver" class="sim-btn" type="button" data-i18n="simBtnDeliver">② 交齐前置原件</button>
+              <button id="btnExecute" class="sim-btn go" type="button" data-i18n="simBtnExec">③ 引擎代理执行</button>
+            </div>
+            <div class="sim-right-tools">
+              <button id="btnAutoToggle" class="sim-auto-pill" type="button"><i></i><span id="simAutoText">自动演示中</span></button>
+              <button id="btnReset" class="sim-btn reset" type="button" data-i18n="simBtnReset">↺ 重置</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="case" class="block">
+      <div class="container">
+        <div class="sec-head reveal">
+          <div class="sec-eyebrow" data-i18n="caseTag">真实落地</div>
+          <h2 data-i18n="caseTitle">真实生产闭环：企业内部 SRM 的 10 步 Resultflow</h2>
+          <p data-i18n="caseSub">Harness 全程自主解题（查重、匹配模板、核对回读），同时沿着 10 步 Resultflow 稳稳交付并真实落库。</p>
+          <span class="case-pill" data-i18n="casePill">7 项 SRM MCP 能力测通 → 10/10 步完成（仅占 24% 上下文）→ 7 份原件归档 → 外部后台落库</span>
+        </div>
+        <div class="case-grid reveal reveal-delay-1">
+          <figure class="case-shot" data-full="assets/srm/01_preflight_all_green.png">
+            <img src="assets/srm/01_preflight_all_green.png" alt="Pre-flight checks green" />
+            <figcaption class="cap" data-i18n-html="shot1"><b>① 发布预检全绿</b> · 7 项真实 SRM MCP 能力全测通，双凭证槽就绪</figcaption>
+          </figure>
+          <figure class="case-shot" data-full="assets/srm/02_order_running_4of10.png">
+            <img src="assets/srm/02_order_running_4of10.png" alt="Running step 4 of 10" />
+            <figcaption class="cap" data-i18n-html="shot2"><b>② 长工单自主推进（4/10）</b> · 前 4 步亮绿灯，第 5 步待确认写回（上下文 6.7%）</figcaption>
+          </figure>
+          <figure class="case-shot" data-full="assets/srm/03_order_archived_10of10.png">
+            <img src="assets/srm/03_order_archived_10of10.png" alt="10/10 archived" />
+            <figcaption class="cap" data-i18n-html="shot3"><b>③ 10/10 全部落盘归档</b> · 7 份真实原件收口、主数据写入核对一致</figcaption>
+          </figure>
+          <figure class="case-shot" data-full="assets/srm/04_srm_backend_verified.png">
+            <img src="assets/srm/04_srm_backend_verified.png" alt="Verified in live SRM" />
+            <figcaption class="cap" data-i18n-html="shot4"><b>④ 外部 SRM 后台回验</b> · 真实数据已落库（已去 URL 并模糊背景敏感信息）</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section id="mechanisms" class="block warm-band">
+      <div class="container">
+        <div class="sec-head reveal">
+          <div class="sec-eyebrow" data-i18n="mechTag">系统边界</div>
+          <h2 data-i18n="mechTitle">四大核心机制</h2>
+          <p data-i18n="mechSub">过程自由，结果锚定。</p>
+        </div>
+        <div class="feat-grid">
+          <div class="feat reveal" tabindex="0">
+            <div class="feat-head-row">
+              <div class="feat-icon">01</div>
+              <span class="feat-hint"><span data-i18n="featHint">悬停展开细节</span> <span class="chev">↓</span></span>
+            </div>
+            <h3 data-i18n="f1Title">注意力拉回</h3>
+            <p data-i18n="f1Desc">工单状态与缺口活在对话之外的独立引擎里。即便经历多轮噪音或上下文压缩，引擎也会通过精简焦点视图与结构化拒绝（缺件或文件名不符直接报错）把 Harness 注意力拉回客观缺口。</p>
+            <div class="feat-detail"><div class="feat-detail-inner">
+              <ul class="feat-detail-list" data-i18n-html="f1More">
+                <li><b>独立状态机之外的真相</b>：缺哪份原件、叫什么名字与后缀，都以引擎侧记录为准，不指望模型靠记忆复述 SOP。</li>
+                <li><b>结构化拒绝</b>：交错文件、漏交原件或只做口头汇报，都会直接返回明确报错原因，强制把注意力拉回正轨。</li>
+                <li><b>低噪音焦点视图</b>：每轮仅同步当前缺口与必要上下文，避免把长历史和整本规则重新塞爆窗口。</li>
+              </ul>
+            </div></div>
+          </div>
+          <div class="feat amber-card reveal reveal-delay-1" tabindex="0">
+            <div class="feat-head-row">
+              <div class="feat-icon amber">02</div>
+              <span class="feat-hint"><span data-i18n="featHint">悬停展开细节</span> <span class="chev">↓</span></span>
+            </div>
+            <h3 data-i18n="f2Title">能力封印</h3>
+            <p data-i18n-html="f2Desc">企业连接器（<code>HTTP</code> / <code>MCP</code> / <code>Python</code>）与日常对话 MCP 池物理隔离。高风险外部工具默认封存在后端，前置原件齐备前 Agent 不可见、不可调；解封后预览参数、经确认由工单引擎代理执行并留存原始回执。</p>
+            <div class="feat-detail"><div class="feat-detail-inner">
+              <ul class="feat-detail-list" data-i18n-html="f2More">
+                <li><b>物理池隔离</b>：日常探索工具与企业高风险写入能力完全分离，避免开放工具池下注意力涣散后的误调。</li>
+                <li><b>按前置原件解封</b>：齐备前工具根本不暴露给模型；解封后先展示实际调用参数预览，再由引擎代理发出。</li>
+                <li><b>隔离凭证 + 原始回执</b>：按办理人加密凭证槽隔离，测试/生产双槽切换，每次外部调用原样归档回执。</li>
+              </ul>
+            </div></div>
+          </div>
+          <div class="feat reveal reveal-delay-2" tabindex="0">
+            <div class="feat-head-row">
+              <div class="feat-icon">03</div>
+              <span class="feat-hint"><span data-i18n="featHint">悬停展开细节</span> <span class="chev">↓</span></span>
+            </div>
+            <h3 data-i18n="f3Title">工单飞轮</h3>
+            <p data-i18n="f3Desc">完结工单的真实原件自动归档进企业台账（带 SHA-256 摘要，跨部门按模板权限隔离），成为下一次任务的有力依据；同时只如实记录重做/跳过/拒绝等真实摩擦数据，持续驱动模板演化。</p>
+            <div class="feat-detail"><div class="feat-detail-inner">
+              <ul class="feat-detail-list" data-i18n-html="f3More">
+                <li><b>真原件入账</b>：每单结束后产出物带 SHA-256 摘要自动归档，按模板权限控制跨部门可见范围，而非散落在聊天记录里。</li>
+                <li><b>一键喂给下一单</b>：历史成功工单的交付件可直接带入新对话作参考依据，形成越跑越准的企业资产台账。</li>
+                <li><b>基于摩擦迭代模板</b>：只记录客观发生的重做、跳过与拒绝次数，帮负责人定位卡点并收敛下一版模板。</li>
+              </ul>
+            </div></div>
+          </div>
+          <div class="feat amber-card reveal reveal-delay-3" tabindex="0">
+            <div class="feat-head-row">
+              <div class="feat-icon amber">04</div>
+              <span class="feat-hint"><span data-i18n="featHint">悬停展开细节</span> <span class="chev">↓</span></span>
+            </div>
+            <h3 data-i18n="f4Title">技能飞轮</h3>
+            <p data-i18n-html="f4Desc">把流程约束从 <code>SKILL.md</code> 剥离交给工单后，企业技能池终于回归纯粹的专业手艺；个人在办理中沉淀的有效修订可直接提审回流企业技能池，让团队手艺随真实任务越跑越厚。</p>
+            <div class="feat-detail"><div class="feat-detail-inner">
+              <ul class="feat-detail-list" data-i18n-html="f4More">
+                <li><b>技能瘦身回本质</b>：不再把「先做 A 再做 B」硬塞进万字提示词；流程边界交给工单，<code>SKILL.md</code> 只装判断与手艺。</li>
+                <li><b>个人沉淀可回流</b>：一线办理时改顺手的口径、脚本与经验，可直接提审合入企业技能池，不再锁死在个人终端。</li>
+                <li><b>伴随模板协同演化</b>：删改工单节点后可自动扫描并清理配套技能里的残留引用，减少规则打架。</li>
+              </ul>
+            </div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="block">
+      <div class="container">
+        <div class="split-grid reveal">
+          <div class="panel">
+            <h3 data-i18n="mcpTitle">用你手头最顺手的 Agent（MCP）</h3>
+            <ul>
+              <li data-i18n-html="mcp1"><b>原生接入</b> · 直连 Cursor、Claude Code、Codex、Antigravity</li>
+              <li data-i18n-html="mcp2"><b>4 个 MCP Apps</b> · 在支持宿主内直接渲染进度与确认卡</li>
+              <li data-i18n-html="mcp3"><b>内置 Resultflow 技能包</b> · 一键安装 <code>pulla://skill/SKILL.md</code></li>
+              <li data-i18n-html="mcp4"><b>按办理人身份调用</b> · 加密凭证槽隔离，不泄露共享密钥</li>
+            </ul>
+            <a class="panel-link" href="docs/#MCP_SERVER" data-i18n="mcpLink">查看 MCP 接入指南 →</a>
+          </div>
+          <div class="panel dark">
+            <h3 data-i18n="scopeTitle">适用边界</h3>
+            <ul>
+              <li data-i18n-html="scope1"><b>最适合</b> · 过程高发散、但最终产出物可预先命名的复杂企业工作（供应商建档、月末结账、跨系统核对、发布归档等）。</li>
+              <li data-i18n-html="scope2"><b>不强套</b> · 法理上要求固定岗位按固定顺序签字的刚性 OA 审批流，以及连阶段产出都无法命名的纯开放式创意探索。</li>
+            </ul>
+            <a class="panel-link" style="color:#6be09a" href="docs/#PHILOSOPHY" data-i18n="scopeLink">阅读完整产品哲学 →</a>
+          </div>
+        </div>
+
+        <div class="note-card reveal reveal-delay-1" style="margin-top:46px;">
+          <div class="note-rail" aria-hidden="true"><span></span><span></span><span></span></div>
+          <div>
+            <div class="note-label" data-i18n="noteTag">写在最后</div>
+            <h3 data-i18n="noteTitle">为什么做 Pulla</h3>
+            <div class="note-body" data-i18n-html="noteBody">
+              <p>过去两年在电商和供应链一线推 AI 落地时，我踩过几乎所有常见的坑：Workflow 越画越像蜘蛛网，一遇业务例外就崩；大 Skill 写了几千字，长任务一压缩注意力还是飘；把 Agent 关进后端状态机里，它又蠢得只剩填空。</p>
+              <p>但只要在个人终端里用过一次 Harness，谁都看得见那种效率爆炸。<b>我不相信企业落地只能二选一</b>——要么放任它裸奔，要么把它的手脚绑回流程图。</p>
+              <p>Pulla 做的是一件很朴素的尝试：把「必须交出什么结果、什么时候才能碰外部系统」变成独立于对话的硬灯轨，其余所有怎么解题的自由，原封不动还给智能。</p>
+              <p>它还在真实业务里持续打磨。如果你也正被碎裂的 Workflow 或失忆的长任务折磨，欢迎装起来试一单，或者在 GitHub 上直接拍砖。</p>
+            </div>
+            <div class="note-sign">
+              <span data-i18n="noteAuthor">— 孟敏健 · Pulla 发起人</span>
+              <a href="https://github.com/pulla-ai/pulla/issues" data-i18n="noteCta">去 GitHub 聊聊你的场景 →</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container foot-row">
+      <div>© 2026 Pulla · Source-Available (Pulla Community License v1.0)</div>
+      <div class="foot-links">
+        <a href="docs/" data-i18n="footDocs">帮助文档</a>
+        <a href="docs/#PHILOSOPHY" data-i18n="footPhil">产品哲学</a>
+        <a href="docs/#POST_WORKFLOW" data-i18n="footEssay">后 Workflow 时代</a>
+        <a href="https://github.com/pulla-ai/pulla">GitHub</a>
+        <a href="https://github.com/pulla-ai/pulla/blob/main/CHANGELOG.md">Changelog</a>
+      </div>
+    </div>
+  </footer>
+
+  <div id="lightbox" class="lightbox"><img id="lbImg" src="" alt="" /></div>
+
+  <script>
+    const cmds = {
+      cn: "# 国内镜像加速（macOS / Linux，免 Docker）\ncurl -fsSL https://raw.githubusercontent.com/pulla-ai/pulla/main/install.sh | MIRROR=cn sh\npulla start",
+      unix: "# macOS / Linux (No Docker required)\ncurl -fsSL https://raw.githubusercontent.com/pulla-ai/pulla/main/install.sh | sh\npulla start",
+      win: "# Windows 10/11 x64 (PowerShell)\nirm https://raw.githubusercontent.com/pulla-ai/pulla/main/install.ps1 | iex",
+      docker: "# Production Docker mode (PostgreSQL + Sandbox Runner)\ncurl -fsSL https://raw.githubusercontent.com/pulla-ai/pulla/main/install.sh | MIRROR=cn sh -s -- --docker"
+    };
+
+    const i18n = {
+      zh: {
+        toggle: "EN",
+        navWhy: "为什么是 Pulla", navSim: "互动灯轨", navCase: "真实案例", navMech: "核心机制", navDocs: "帮助文档",
+        badge: "Resultflow · 企业 AI 工作台",
+        heroTitle: '从 Workflow，进化到 <span class="accent">Resultflow</span>。<span class="sub-line">我们必须假设，企业中的一切皆为混沌。</span>',
+        heroSub: "源码开放、可自部署的 Pull 式企业 AI 工作台 —— 把解题自由还给 Harness，把注意力拉回、能力封印、工单飞轮与技能飞轮交给系统。",
+        ctaGithub: "查看 GitHub 仓库 →", ctaSim: "点两下体验灯轨", ctaDocs: "阅读帮助文档",
+        tabCn: "国内镜像", copy: "复制", copied: "已复制",
+        demoCap: "左侧保留 Harness 自由探索解题；右侧沿着 Resultflow 持续锚定「现在还需要什么？」——每份真实原件落盘后逐盏点亮绿灯，前置齐备后解封外部工具。",
+        whyTag: "范式演进",
+        whyTitle: "模型越聪明，越该从编排 Action 转向锚定 Result",
+        whySub: "横轴是企业必须扛的责任，纵轴是 Agent 释放的效率——四条路线落在同一张第一象限里。",
+        qAxisX: "责任 →", qAxisXSub: "可控 · 可沉淀 · 飞轮", qAxisY: "↑ 效率", qAxisYSub: "自主解题",
+        qArcDrop: "硬约束",
+        qWSub: "稳，但越来越脆", qHSub: "爽，但悬空", qLTitle: "强约束 Harness", qLSub: "两头不讨好", qRSub: "Pulla · 目标解",
+        qn0: "Workflow", qc0: "高责任 · 低效率",
+        qn1: "开放 Harness", qc1: "低责任 · 高效率",
+        qn2: "强约束 Harness", qc2: "低责任 · 低效率",
+        qn3: "Pulla Resultflow", qc3: "高责任 · 高效率",
+        principleQuote: '<b>Agent 时代企业化的第一性原理</b>：既然一切皆为混沌，能交给 Agent 的就全部交给 Agent——在流程或代码里穷举 case 注定追不上现实。把解题自由还给智能，把<b>可控、可沉淀与飞轮</b>交给系统。',
+        sopLine: '<b>SOP 用来托住下限，不该用来锁死顶尖员工和 Agent 的上限。</b> 在守住结果边界的前提下，Agent 可以跳出死板流程，自由地、甚至超标准地完成任务。',
+        archImg: "assets/architecture-vs-workflow-3col-cn.png",
+        simTag: "自动演示",
+        simTitle: "Resultflow 互动灯轨",
+        simSub: "无需动手，自动演完「失忆交错 → 拒绝拉回 → 解封工具 → 代理归档」；悬停可暂停，也能随时点按钮跳转。",
+        simOrderName: "工单 · 月度对账与结账入账（演示）",
+        simLeftHead: "Harness 自由解题区",
+        simRightHead: "Resultflow 系统引擎",
+        simBtnWrong: "① 失忆交错文件",
+        simBtnDeliver: "② 交齐前置原件",
+        simBtnExec: "③ 引擎代理执行",
+        simBtnReset: "↺ 重置",
+        caseTag: "真实落地",
+        caseTitle: "真实生产闭环：企业内部 SRM 的 10 步 Resultflow",
+        caseSub: "Harness 全程自主解题（查重、匹配模板、核对回读），同时沿着 10 步 Resultflow 稳稳交付并真实落库。",
+        casePill: "7 项 SRM MCP 能力测通 → 10/10 步完成（仅占 24% 上下文）→ 7 份原件归档 → 外部后台落库",
+        shot1: '<b>① 发布预检全绿</b> · 7 项真实 SRM MCP 能力全测通，双凭证槽就绪',
+        shot2: '<b>② 长工单自主推进（4/10）</b> · 前 4 步亮绿灯，第 5 步待确认写回（上下文 6.7%）',
+        shot3: '<b>③ 10/10 全部落盘归档</b> · 7 份真实原件收口、主数据写入核对一致',
+        shot4: '<b>④ 外部 SRM 后台回验</b> · 真实数据已落库（已去 URL 并模糊背景敏感信息）',
+        mechTag: "系统边界",
+        mechTitle: "四大核心机制", mechSub: "过程自由，结果锚定。鼠标悬停卡片可展开机制细节。",
+        featHint: "悬停展开细节",
+        f1Title: "注意力拉回", f1Desc: "工单状态与缺口活在对话之外的独立引擎里。即便经历多轮噪音或上下文压缩，引擎也会通过精简焦点视图与结构化拒绝（缺件或文件名不符直接报错）把 Harness 注意力拉回客观缺口。",
+        f1More: '<li><b>独立状态之外的真相</b>：缺哪份原件、叫什么名字与后缀，都以引擎侧记录为准，不指望模型靠记忆复述 SOP。</li><li><b>结构化拒绝</b>：交错文件、漏交原件或只做口头汇报，都会直接返回明确报错原因，强制把注意力拉回正轨。</li><li><b>低噪音焦点视图</b>：每轮仅同步当前缺口与必要上下文，避免把长历史和整本规则重新塞爆窗口。</li>',
+        f2Title: "能力封印", f2Desc: '企业连接器（<code>HTTP</code> / <code>MCP</code> / <code>Python</code>）与日常对话 MCP 池物理隔离。高风险外部工具默认封存在后端，前置原件齐备前 Agent 不可见、不可调；解封后预览参数、经确认由工单引擎代理执行并留存原始回执。',
+        f2More: '<li><b>物理池隔离</b>：日常探索工具与企业高风险写入能力完全分离，避免开放工具池下注意力涣散后的误调。</li><li><b>按前置原件解封</b>：齐备前工具根本不暴露给模型；解封后先展示实际调用参数预览，再由引擎代理发出。</li><li><b>隔离凭证 + 原始回执</b>：按办理人加密凭证槽隔离，测试/生产双槽切换，每次外部调用原样归档回执。</li>',
+        f3Title: "工单飞轮", f3Desc: "完结工单的真实原件自动归档进企业台账（带 SHA-256 摘要，跨部门按模板权限隔离），成为下一次任务的有力依据；同时只如实记录重做/跳过/拒绝等真实摩擦数据，持续驱动模板演化。",
+        f3More: '<li><b>真原件入账</b>：每单结束后产出物带 SHA-256 摘要自动归档，按模板权限控制跨部门可见范围，而非散落在聊天记录里。</li><li><b>一键喂给下一单</b>：历史成功工单的交付件可直接带入新对话作参考依据，形成越跑越准的企业资产台账。</li><li><b>基于摩擦迭代模板</b>：只记录客观发生的重做、跳过与拒绝次数，帮负责人定位卡点并收敛下一版模板。</li>',
+        f4Title: "技能飞轮", f4Desc: '把流程约束从 <code>SKILL.md</code> 剥离交给工单后，企业技能池终于回归纯粹的专业手艺；个人在办理中沉淀的有效修订可直接提审回流企业技能池，让团队手艺随真实任务越跑越厚。',
+        f4More: '<li><b>技能瘦身回本质</b>：不再把「先做 A 再做 B」硬塞进万字提示词；流程边界交给工单，<code>SKILL.md</code> 只装判断与手艺。</li><li><b>个人沉淀可回流</b>：一线办理时改顺手的口径、脚本与经验，可直接提审合入企业技能池，不再锁死在个人终端。</li><li><b>伴随模板协同演化</b>：删改工单节点后可自动扫描并清理配套技能里的残留引用，减少规则打架。</li>',
+        mcpTitle: "用你手头最顺手的 Agent（MCP）",
+        mcp1: '<b>原生接入</b> · 直连 Cursor、Claude Code、Codex、Antigravity',
+        mcp2: '<b>4 个 MCP Apps</b> · 在支持宿主内直接渲染进度与确认卡',
+        mcp3: '<b>内置 Resultflow 技能包</b> · 一键安装 <code>pulla://skill/SKILL.md</code>',
+        mcp4: '<b>按办理人身份调用</b> · 加密凭证槽隔离，不泄露共享密钥',
+        mcpLink: "查看 MCP 接入指南 →",
+        scopeTitle: "适用边界",
+        scope1: '<b>最适合</b> · 过程高发散、但最终产出物可预先命名的复杂企业工作（供应商建档、月末结账、跨系统核对、发布归档等）。',
+        scope2: '<b>不强套</b> · 法理上要求固定岗位按固定顺序签字的刚性 OA 审批流，以及连阶段产出都无法命名的纯开放式创意探索。',
+        scopeLink: "阅读完整产品哲学 →",
+        noteTag: "写在最后",
+        noteTitle: "为什么做 Pulla",
+        noteBody: '<p>过去两年在电商和供应链一线推 AI 落地时，我踩过几乎所有常见的坑：Workflow 越画越像蜘蛛网，一遇业务例外就崩；大 Skill 写了几千字，长任务一压缩注意力还是飘；把 Agent 关进后端状态机里，它又蠢得只剩填空。</p><p>但只要在个人终端里用过一次 Harness，谁都看得见那种效率爆炸。<b>我不相信企业落地只能二选一</b>——要么放任它裸奔，要么把它的手脚绑回流程图。</p><p>Pulla 做的是一件很朴素的尝试：把「必须交出什么结果、什么时候才能碰外部系统」变成独立于对话的硬灯轨，其余所有怎么解题的自由，原封不动还给智能。</p><p>它还在真实业务里持续打磨。如果你也正被碎裂的 Workflow 或失忆的长任务折磨，欢迎装起来试一单，或者在 GitHub 上直接拍砖。</p>',
+        noteAuthor: "— 孟敏健 · Pulla 发起人",
+        noteCta: "去 GitHub 聊聊你的场景 →",
+        footDocs: "帮助文档", footPhil: "产品哲学", footEssay: "后 Workflow 时代"
+      },
+      en: {
+        toggle: "中文",
+        navWhy: "Why Pulla", navSim: "Lamp Track", navCase: "Real Case", navMech: "Mechanisms", navDocs: "Docs",
+        badge: "Resultflow · Enterprise AI Workbench",
+        heroTitle: 'From Workflow to <span class="accent">Resultflow</span>.<span class="sub-line">We must assume everything in an enterprise is chaos.</span>',
+        heroSub: "Self-hosted, source-available Pull-based enterprise AI workbench — free reasoning for the harness, backed by attention pull-back, sealed capabilities, work-order flywheel, and skill flywheel.",
+        ctaGithub: "View on GitHub →", ctaSim: "Try Lamp Track", ctaDocs: "Read Docs",
+        tabCn: "CN Mirror", copy: "Copy", copied: "Copied",
+        demoCap: "The harness explores freely on the left while Resultflow anchors attention to what is still missing on the right — lighting green lamps as real originals land, and unlocking sealed external tools when prerequisites are complete.",
+        whyTag: "Paradigm Shift",
+        whyTitle: "Smarter models shift orchestration from Action to Result",
+        whySub: "X is enterprise responsibility; Y is agent efficiency — all four paths live in one first quadrant.",
+        qAxisX: "Responsibility →", qAxisXSub: "Control · Assets · Flywheel", qAxisY: "↑ Efficiency", qAxisYSub: "Autonomous solving",
+        qArcDrop: "Lock down",
+        qWSub: "Reliable, yet brittle", qHSub: "Fast, yet unanchored", qLTitle: "Locked Harness", qLSub: "Worst of both", qRSub: "Pulla · Target",
+        qn0: "Workflow", qc0: "High Resp. · Low Eff.",
+        qn1: "Open Harness", qc1: "Low Resp. · High Eff.",
+        qn2: "Locked Harness", qc2: "Low Resp. · Low Eff.",
+        qn3: "Pulla Resultflow", qc3: "High Resp. · High Eff.",
+        principleQuote: '<b>First principle for enterprise AI in the Agent era</b>: because everything is chaos, hand everything that can belong to the agent back to the agent — enumerating cases in workflows or code can never keep up with reality. Give problem-solving freedom to intelligence, and leave <b>control, compounding assets, and the flywheel</b> to the system.',
+        sopLine: '<b>SOPs raise the floor for routine execution — they should never cap top performers or capable agents.</b> Within clear result boundaries, agents can step outside rigid SOPs and deliver freely, even beyond the standard.',
+        archImg: "assets/architecture-vs-workflow-3col-en.png",
+        simTag: "Auto-Playing Demo",
+        simTitle: "Resultflow Lamp Track",
+        simSub: "Sit back and watch it cycle through context drift → structured rejection → capability unlock → archived receipt. Hover to pause, or click any step anytime.",
+        simOrderName: "Order · Month-End Reconciliation & Posting (Demo)",
+        simLeftHead: "Free Harness Workspace",
+        simRightHead: "Resultflow Engine",
+        simBtnWrong: "① Wrong File Drift",
+        simBtnDeliver: "② Land Originals",
+        simBtnExec: "③ Execute via Engine",
+        simBtnReset: "↺ Reset",
+        caseTag: "In Production",
+        caseTitle: "Real-World Run: 10-Step Resultflow on Internal SRM",
+        caseSub: "The harness solves freely (dedup checks, template matching, read-back verification) while landing every milestone along a 10-step Resultflow.",
+        casePill: "7 SRM MCP capabilities verified → 10/10 steps (24% context) → 7 originals archived → persisted in live SRM",
+        shot1: '<b>1. Pre-flight green</b> · 7 live SRM MCP capabilities verified; test &amp; prod credential slots ready',
+        shot2: '<b>2. Long run in progress (4/10)</b> · First 4 steps lit green; step 5 paused for write approval (6.7% context)',
+        shot3: '<b>3. 10/10 archived</b> · 7 originals sealed on disk; all master records written &amp; verified',
+        shot4: '<b>4. Verified in live SRM</b> · Record persisted in backend (URL removed &amp; background blurred)',
+        mechTag: "System Boundaries",
+        mechTitle: "Four Core Mechanisms", mechSub: "Free process. Anchored results. Hover any card for deeper engineering details.",
+        featHint: "Hover for details",
+        f1Title: "Attention Pull-Back", f1Desc: "Work-order state lives outside the conversation in an independent engine. Even after noisy long runs or context compaction, compact focus views and structured rejections (naming the exact missing file) pull harness attention back to objective gaps.",
+        f1More: '<li><b>Source of truth outside chat</b>: required files, names, and extensions live in the engine instead of hoping the model remembers SOPs.</li><li><b>Structured rejections</b>: wrong files, missing artifacts, or verbal summaries trigger explicit errors that snap attention back immediately.</li><li><b>Compact focus views</b>: each turn feeds only open gaps and essential context, keeping long-running windows clean and sharp.</li>',
+        f2Title: "Sealed Capabilities", f2Desc: 'Enterprise connectors (<code>HTTP</code> / <code>MCP</code> / <code>Python</code>) stay physically separated from daily chat MCP tools. High-risk external tools stay hidden in the backend until prerequisites exist, then preview parameters for confirmation, execute through the engine proxy, and store raw receipts.',
+        f2More: '<li><b>Physical pool isolation</b>: exploratory chat tools and high-risk enterprise writes live in separate pools so drifted agents cannot misfire.</li><li><b>Prerequisite-gated unlock</b>: sealed tools stay invisible until real originals land; once unlocked, exact parameters are previewed before proxy execution.</li><li><b>Isolated slots &amp; raw receipts</b>: per-user encrypted credentials with test/prod separation; every external call archives its raw response.</li>',
+        f3Title: "Work-Order Flywheel", f3Desc: "Completed orders archive real originals (SHA-256 digests, cross-department template isolation) into the enterprise ledger so future runs start from verified evidence; real redo/skip/rejection friction guides template iteration.",
+        f3More: '<li><b>Verified originals in the ledger</b>: every completed order seals SHA-256-hashed deliverables with template-level isolation across departments.</li><li><b>Reusable into the next run</b>: past archived outputs can be pulled directly into new sessions as grounded evidence.</li><li><b>Friction-driven iteration</b>: tracks real redo, skip, and rejection counts objectively to guide the next template version.</li>',
+        f4Title: "Skill Flywheel", f4Desc: 'Once process rules leave <code>SKILL.md</code> for the work order, the enterprise skill pool returns to pure domain craft; refined personal skills can be submitted back into the shared pool, compounding team know-how across real runs.',
+        f4More: '<li><b>Skills return to craft</b>: stop stuffing step-by-step control flow into brittle 10k-word prompts — orders hold boundaries, skills hold judgment.</li><li><b>Personal refinements flow back</b>: proven edits and scripts discovered during real orders can be submitted into the shared enterprise pool.</li><li><b>Co-evolves with templates</b>: removing or editing a node lets the agent scan and clean leftover references inside paired skills automatically.</li>',
+        mcpTitle: "Bring Your Own Agent (MCP)",
+        mcp1: '<b>Native integration</b> · Works with Cursor, Claude Code, Codex, and Antigravity',
+        mcp2: '<b>4 MCP Apps</b> · Render live progress and approval cards right inside chat',
+        mcp3: '<b>Built-in Resultflow skill</b> · One-step install from <code>pulla://skill/SKILL.md</code>',
+        mcp4: '<b>Per-user credentials</b> · Encrypted slots isolate tokens with zero shared secrets',
+        mcpLink: "Read MCP Setup Guide →",
+        scopeTitle: "Scope & Boundaries",
+        scope1: '<b>Best fit</b> · Complex, divergent work whose deliverables can be named ahead of time (supplier onboarding, month-end close, reconciliation, release bundles).',
+        scope2: '<b>Not built to replace</b> · Legally mandated sequential OA approval chains, or purely open-ended creative exploration where deliverables cannot be named up front.',
+        scopeLink: "Read Full Philosophy →",
+        noteTag: "Builder's Note",
+        noteTitle: "Why I Built Pulla",
+        noteBody: '<p>Over the past two years rolling out AI in e-commerce and supply-chain operations, I hit almost every wall: workflows tangled into spaghetti the moment exceptions appeared; giant Skills drifted right after context compaction; state-machine harnesses reduced smart models into glorified form-fillers.</p><p>Yet anyone who has used a personal harness knows how explosive that productivity is. <b>I refuse to believe enterprises only get two choices</b> — let it run wild, or tie its hands back to a flowchart.</p><p>Pulla is a simple bet: turn "what real outputs must exist, and when external tools unlock" into a hard lamp track outside the chat — and hand every bit of problem-solving freedom right back to intelligence.</p><p>It is still being honed inside real business runs. If brittle workflows or forgetful long runs have burned you too, spin it up on one real task and tell me what broke on GitHub.</p>',
+        noteAuthor: "— Minjian Meng · Creator of Pulla",
+        noteCta: "Share your case on GitHub →",
+        footDocs: "Docs", footPhil: "Philosophy", footEssay: "Post-Workflow Essay"
+      }
+    };
+
+    let lang = (navigator.language || "zh").toLowerCase().startsWith("zh") ? "zh" : "en";
+    let activeTab = lang === "zh" ? "cn" : "unix";
+    // Simulator state: 'init' | 'rejected' | 'unlocked' | 'done'
+    let simState = "init";
+
+    const codeEl = document.getElementById("installCode");
+    const copyBtn = document.getElementById("copyBtn");
+    const langBtn = document.getElementById("langToggle");
+    const archImg = document.getElementById("archImg");
+
+    function renderCode() {
+      const raw = cmds[activeTab];
+      codeEl.innerHTML = raw.split("\n").map(line =>
+        line.startsWith("#") ? `<span class="c">${line}</span>` : line
+      ).join("\n");
+      document.querySelectorAll(".tab").forEach(b => b.classList.toggle("active", b.getAttribute("data-tab") === activeTab));
+    }
+
+    function renderSim() {
+      const zh = lang === "zh";
+      const badge = document.getElementById("simStatusBadge");
+      const ctx = document.getElementById("simCtx");
+      const prog = document.getElementById("simProgressText");
+      const logEl = document.getElementById("simLog");
+      const trackEl = document.getElementById("simTrack");
+      const btnWrong = document.getElementById("btnWrongFile");
+      const btnDeliver = document.getElementById("btnDeliver");
+      const btnExec = document.getElementById("btnExecute");
+
+      const steps = [
+        {
+          n: "1",
+          name: zh ? "账期与台账读取" : "Read Ledger Snapshot",
+          file: "budget_snapshot.json",
+          state: "done",
+          tag: zh ? "已亮绿灯" : "Verified"
+        },
+        {
+          n: "2",
+          name: zh ? "差异核对底稿" : "Reconciliation Sheet",
+          file: "reconciliation_diff.xlsx",
+          state: simState === "rejected" ? "shake" : (simState === "unlocked" || simState === "done" ? "done" : "active"),
+          tag: simState === "rejected"
+            ? (zh ? "已拒绝 · 缺原件" : "Rejected")
+            : (simState === "unlocked" || simState === "done" ? (zh ? "已落盘" : "Landed") : (zh ? "待交付" : "Waiting"))
+        },
+        {
+          n: "3",
+          name: zh ? "结账摘要简报" : "Close Summary Brief",
+          file: "close_summary.md",
+          state: (simState === "unlocked" || simState === "done") ? "done" : "pending",
+          tag: (simState === "unlocked" || simState === "done") ? (zh ? "已落盘" : "Landed") : (zh ? "未开始" : "Pending")
+        },
+        {
+          n: "4",
+          name: (simState === "unlocked" || simState === "done")
+            ? (zh ? "外部写回能力（已解封）" : "ERP Posting (Unlocked)")
+            : (zh ? "外部写回能力（封印中）" : "ERP Posting (Sealed)"),
+          file: (simState === "unlocked" || simState === "done") ? "erp_post_settlement · proxy" : (zh ? "Agent 不可见 · 不可调用" : "Hidden from Agent"),
+          state: simState === "done" ? "done" : (simState === "unlocked" ? "unlocked" : "locked"),
+          tag: simState === "done"
+            ? (zh ? "回执已存" : "Receipt stored")
+            : (simState === "unlocked" ? (zh ? "可代理执行" : "Ready") : (zh ? "已封印" : "Sealed")),
+          preview: simState === "unlocked"
+            ? (zh
+                ? "参数预览 · period=2026-12 | diff_count=0 | amount_yuan=12840.00"
+                : "Preview · period=2026-12 | diff_count=0 | amount_yuan=12840.00")
+            : (simState === "done"
+                ? (zh
+                    ? "已归档回执 · receipt=RF-202612-8F3A | sha256=9c4e…2b1d"
+                    : "Receipt archived · receipt=RF-202612-8F3A | sha256=9c4e…2b1d")
+                : "")
+        }
+      ];
+
+      const lockIcon = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+      trackEl.innerHTML = steps.map(s => `
+        <div class="step-node ${s.state}">
+          <div class="lamp">${s.state === "done" ? "✓" : (s.state === "locked" ? lockIcon : (s.state === "shake" ? "!" : (s.state === "unlocked" ? "→" : s.n)))}</div>
+          <div class="step-body">
+            <div class="step-top">
+              <span class="step-name">${s.name}</span>
+              <span class="step-tag">${s.tag}</span>
+            </div>
+            <div class="step-file">${s.file}</div>
+            ${s.preview ? `<div class="preview-chip">${s.preview}</div>` : ""}
+          </div>
+        </div>
+      `).join("");
+
+      const logs = [];
+      logs.push({
+        cls: "",
+        who: zh ? "Harness" : "Harness",
+        text: zh
+          ? "已自主拉取 12 月应收/应付明细并核对完成，准备进入下一步。"
+          : "Fetched Dec AP/AR ledgers and finished cross-checking. Moving on."
+      });
+
+      btnWrong.classList.toggle("active-step", simState === "rejected");
+      btnDeliver.classList.toggle("active-step", simState === "unlocked");
+      btnExec.classList.toggle("active-step", simState === "done");
+
+      if (simState === "init") {
+        logs.push({
+          cls: "engine",
+          who: zh ? "Resultflow 引擎" : "Resultflow Engine",
+          text: zh
+            ? "当前仅可见 1/4 绿灯；外部写回工具处于封印状态。请先补齐 reconciliation_diff.xlsx。"
+            : "1/4 lamps lit. External write tool is sealed. Missing: reconciliation_diff.xlsx."
+        });
+        badge.className = "sim-badge warn";
+        badge.textContent = zh ? "待补原件 · 1/4" : "Waiting · 1/4";
+        ctx.textContent = "context 11.4%";
+        prog.textContent = "1 / 4";
+      } else if (simState === "rejected") {
+        logs.push({
+          cls: "",
+          who: zh ? "Harness（上下文压缩后）" : "Harness (after compaction)",
+          text: zh
+            ? "提交临时草稿 temp_notes.txt，口头汇报「对账没问题，准备直接入账」。"
+            : "Submitted temp_notes.txt and reported \"looks good, ready to post to ERP\"."
+        });
+        logs.push({
+          cls: "reject",
+          who: zh ? "结构化拒绝 · 注意力拉回" : "Structured Rejection · Pull-Back",
+          text: zh
+            ? "REJECTED: 缺少必需原件 reconciliation_diff.xlsx（收到 temp_notes.txt）。外部写回工具仍保持封印，无法越步调用。"
+            : "REJECTED: missing reconciliation_diff.xlsx (got temp_notes.txt). ERP write tool remains sealed and invisible."
+        });
+        badge.className = "sim-badge err";
+        badge.textContent = zh ? "已拒绝并拉回 · 1/4" : "Pulled back · 1/4";
+        ctx.textContent = "context 14.8%";
+        prog.textContent = "1 / 4";
+      } else if (simState === "unlocked") {
+        logs.push({
+          cls: "",
+          who: zh ? "Harness" : "Harness",
+          text: zh
+            ? "已按真实数据重新生成并落盘 reconciliation_diff.xlsx 与 close_summary.md。"
+            : "Generated and saved reconciliation_diff.xlsx and close_summary.md."
+        });
+        logs.push({
+          cls: "engine",
+          who: zh ? "能力解封" : "Capability Unlocked",
+          text: zh
+            ? "前置原件 3/3 齐备！已解封 erp_post_settlement，参数预览就绪，等待引擎代理执行。"
+            : "Prerequisites 3/3 verified! Unlocked erp_post_settlement with parameter preview ready for engine proxy."
+        });
+        badge.className = "sim-badge ok";
+        badge.textContent = zh ? "外部工具已解封 · 3/4" : "Unlocked · 3/4";
+        ctx.textContent = "context 18.2%";
+        prog.textContent = "3 / 4";
+      } else {
+        logs.push({
+          cls: "engine",
+          who: zh ? "引擎代理执行" : "Engine Proxy",
+          text: zh
+            ? "已使用办理人独立凭证槽调用外部系统写回 12840.00 元，并归档原始回执。"
+            : "Executed posting of 12840.00 CNY via isolated per-user credential slot and archived the raw receipt."
+        });
+        logs.push({
+          cls: "receipt",
+          who: zh ? "✓ 4/4 工单已归档" : "✓ 4/4 Order Archived",
+          text: "receipt_id: RF-202612-8F3A\nstatus: POSTED_AND_VERIFIED\noriginals: 3 files (SHA-256 sealed)"
+        });
+        badge.className = "sim-badge ok";
+        badge.textContent = zh ? "已完成归档 · 4/4" : "Archived · 4/4";
+        ctx.textContent = "context 19.6%";
+        prog.textContent = "4 / 4";
+      }
+
+      logEl.innerHTML = logs.map(l => `
+        <div class="log-item ${l.cls}">
+          <div class="who">${l.who}</div>
+          <div style="white-space:pre-line;">${l.text}</div>
+        </div>
+      `).join("");
+      updateAutoPill();
+    }
+
+    // Simulator auto-play loop (pauses on hover, hidden tab, or manual toggle)
+    const simSequence = ["init", "rejected", "unlocked", "done"];
+    const simDurations = { init: 2400, rejected: 3800, unlocked: 3400, done: 3800 };
+    const prefersReduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let autoPlay = !prefersReduced;
+    let simHover = false;
+    let simElapsed = 0;
+    let lastFrameTs = null;
+    const simAutoBar = document.getElementById("simAutoBar");
+    const simAutoPill = document.getElementById("btnAutoToggle");
+    const simAutoText = document.getElementById("simAutoText");
+    const simShell = document.querySelector(".sim-shell");
+
+    function updateAutoPill() {
+      const zh = lang === "zh";
+      const running = autoPlay && !simHover && !document.hidden;
+      simAutoPill.classList.toggle("paused", !running);
+      if (!autoPlay) {
+        simAutoText.textContent = zh ? "▶ 继续自动演示" : "▶ Resume Auto";
+      } else if (simHover) {
+        simAutoText.textContent = zh ? "悬停已暂停" : "Paused on hover";
+      } else {
+        simAutoText.textContent = zh ? "自动演示中" : "Auto-playing";
+      }
+    }
+
+    function jumpSim(nextState) {
+      simState = nextState;
+      simElapsed = 0;
+      simAutoBar.style.width = "0%";
+      renderSim();
+    }
+
+    function tickSim(ts) {
+      if (lastFrameTs === null) lastFrameTs = ts;
+      const dt = Math.min(200, ts - lastFrameTs);
+      lastFrameTs = ts;
+      if (autoPlay && !simHover && !document.hidden) {
+        simElapsed += dt;
+        const dur = simDurations[simState];
+        simAutoBar.style.width = `${Math.min(100, (simElapsed / dur) * 100)}%`;
+        if (simElapsed >= dur) {
+          const nextIdx = (simSequence.indexOf(simState) + 1) % simSequence.length;
+          simState = simSequence[nextIdx];
+          simElapsed = 0;
+          simAutoBar.style.width = "0%";
+          renderSim();
+        }
+      }
+      requestAnimationFrame(tickSim);
+    }
+
+    simShell.addEventListener("mouseenter", () => { simHover = true; updateAutoPill(); });
+    simShell.addEventListener("mouseleave", () => { simHover = false; lastFrameTs = null; updateAutoPill(); });
+    document.addEventListener("visibilitychange", () => { lastFrameTs = null; updateAutoPill(); });
+    simAutoPill.addEventListener("click", () => { autoPlay = !autoPlay; lastFrameTs = null; updateAutoPill(); });
+
+    // Mechanism cards tap-to-expand support for touch devices
+    document.querySelectorAll(".feat").forEach(card => {
+      card.addEventListener("click", (e) => {
+        if (e.target.closest("a")) return;
+        const willOpen = !card.classList.contains("expanded");
+        document.querySelectorAll(".feat").forEach(c => c.classList.remove("expanded"));
+        if (willOpen) card.classList.add("expanded");
+      });
+    });
+
+    // First-Quadrant evolution chart (Responsibility × Efficiency)
+    const quadBeats = {
+      zh: [
+        {
+          tone: "amber", tag: "01 / 04 · WORKFLOW",
+          title: "局势很危险，但企业离不开",
+          desc: "规则越补越脆，效率被压在低位；可没有它，企业就守不住可控、可沉淀与飞轮。"
+        },
+        {
+          tone: "ink", tag: "02 / 04 · OPEN HARNESS",
+          title: "个人很爽，但企业落不下地",
+          desc: "自主解题效率冲到顶，但横轴「责任」几乎悬空；长任务一压缩，光靠 Prompt 根本兜不住。"
+        },
+        {
+          tone: "red", tag: "03 / 04 · LOCKED HARNESS",
+          title: "硬去约束 Harness 是蠢货",
+          desc: "用死板状态机和 Hook 把效率拽回地板，责任却没比 Workflow 更稳——两头不讨好。"
+        },
+        {
+          tone: "green", tag: "04 / 04 · PULLA RESULTFLOW",
+          title: "同时站在高效率与高责任",
+          desc: "把解题自由还给智能，把可控、可沉淀与飞轮交给系统——唯一亮起绿灯的右上角。"
+        }
+      ],
+      en: [
+        {
+          tone: "amber", tag: "01 / 04 · WORKFLOW",
+          title: "Brittle, yet enterprises need it",
+          desc: "Rules pile up until exceptions break it, trapping efficiency low — yet without it, control and compounding disappear."
+        },
+        {
+          tone: "ink", tag: "02 / 04 · OPEN HARNESS",
+          title: "Amazing solo, unanchored at work",
+          desc: "Efficiency skyrockets while responsibility floats near zero — giant prompts drift the moment context compacts."
+        },
+        {
+          tone: "red", tag: "03 / 04 · LOCKED HARNESS",
+          title: "Locking a harness is foolish",
+          desc: "Rigid state machines and hooks drag efficiency back to the floor without matching workflow reliability."
+        },
+        {
+          tone: "green", tag: "04 / 04 · PULLA RESULTFLOW",
+          title: "High efficiency & responsibility",
+          desc: "Free reasoning for intelligence; control, assets, and flywheel in the system — the lone lit corner."
+        }
+      ]
+    };
+
+    let quadIdx = 0;
+    let quadHover = false;
+    const quadShell = document.getElementById("quadShell");
+    const quadBeatCard = document.getElementById("quadBeatCard");
+    const quadBeatTag = document.getElementById("quadBeatTag");
+    const quadBeatTitle = document.getElementById("quadBeatTitle");
+    const quadBeatDesc = document.getElementById("quadBeatDesc");
+    const qpDrop = document.getElementById("qpDrop");
+    const qtDrop = document.getElementById("qtDrop");
+    const qpFromH = document.getElementById("qpFromH");
+    const qpFromW = document.getElementById("qpFromW");
+
+    function renderQuad() {
+      const b = quadBeats[lang][quadIdx];
+      quadBeatCard.setAttribute("data-tone", b.tone);
+      quadBeatTag.textContent = b.tag;
+      quadBeatTitle.textContent = b.title;
+      quadBeatDesc.textContent = b.desc;
+      document.querySelectorAll(".quad-pill").forEach(p => {
+        p.classList.toggle("active", Number(p.getAttribute("data-q")) === quadIdx);
+      });
+      document.querySelectorAll(".q-node").forEach(n => {
+        const idx = Number(n.getAttribute("data-q"));
+        const active = idx === quadIdx;
+        n.classList.toggle("is-dim", !active);
+        const ring = n.querySelector(".q-ring");
+        const dot = n.querySelector(".q-dot");
+        if (ring) {
+          ring.setAttribute("r", active ? (idx === 3 ? "34" : "28") : (idx === 3 ? "24" : "18"));
+          ring.setAttribute("opacity", active ? (idx === 3 ? "0.26" : "0.20") : "0.08");
+        }
+        if (dot) {
+          dot.setAttribute("r", active ? (idx === 3 ? "12" : "10.5") : (idx === 3 ? "10" : "8"));
+        }
+      });
+      const showDrop = quadIdx === 2;
+      const showTarget = quadIdx === 3;
+      qpDrop.classList.toggle("is-dim", !showDrop);
+      qtDrop.classList.toggle("is-dim", !showDrop);
+      qpFromH.classList.toggle("is-dim", !showTarget);
+      qpFromW.classList.toggle("is-dim", !showTarget);
+    }
+
+    document.querySelectorAll(".quad-pill, .q-node").forEach(el => {
+      el.addEventListener("click", () => {
+        quadIdx = Number(el.getAttribute("data-q"));
+        renderQuad();
+      });
+    });
+    quadShell.addEventListener("mouseenter", () => { quadHover = true; });
+    quadShell.addEventListener("mouseleave", () => { quadHover = false; });
+    if (!prefersReduced) {
+      setInterval(() => {
+        if (!quadHover && !document.hidden) {
+          quadIdx = (quadIdx + 1) % 4;
+          renderQuad();
+        }
+      }, 3400);
+    }
+
+    function applyLang() {
+      const d = i18n[lang];
+      document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
+      document.title = lang === "zh" ? "Pulla — 从 Workflow，进化到 Resultflow" : "Pulla — From Workflow to Resultflow";
+      langBtn.textContent = d.toggle;
+      archImg.src = d.archImg;
+      document.querySelectorAll("[data-i18n]").forEach(el => { const k = el.getAttribute("data-i18n"); if (d[k]) el.textContent = d[k]; });
+      document.querySelectorAll("[data-i18n-html]").forEach(el => { const k = el.getAttribute("data-i18n-html"); if (d[k]) el.innerHTML = d[k]; });
+      renderCode();
+      renderSim();
+      renderQuad();
+    }
+
+    // Install tabs & copy
+    document.querySelectorAll(".tab").forEach(btn => btn.addEventListener("click", () => {
+      activeTab = btn.getAttribute("data-tab"); renderCode();
+    }));
+    copyBtn.addEventListener("click", async () => {
+      const text = cmds[activeTab].split("\n").filter(l => !l.startsWith("#")).join("\n");
+      try { await navigator.clipboard.writeText(text); copyBtn.textContent = i18n[lang].copied; setTimeout(() => copyBtn.textContent = i18n[lang].copy, 1400); } catch {}
+    });
+    langBtn.addEventListener("click", () => { lang = lang === "zh" ? "en" : "zh"; applyLang(); });
+
+    // Simulator manual jump buttons (optional, works anytime without locking)
+    document.getElementById("btnWrongFile").addEventListener("click", () => jumpSim("rejected"));
+    document.getElementById("btnDeliver").addEventListener("click", () => jumpSim("unlocked"));
+    document.getElementById("btnExecute").addEventListener("click", () => jumpSim("done"));
+    document.getElementById("btnReset").addEventListener("click", () => jumpSim("init"));
+
+    const lb = document.getElementById("lightbox");
+    const lbImg = document.getElementById("lbImg");
+    document.querySelectorAll(".case-shot").forEach(fig => fig.addEventListener("click", () => {
+      lbImg.src = fig.getAttribute("data-full"); lb.classList.add("open");
+    }));
+    lb.addEventListener("click", () => lb.classList.remove("open"));
+    document.addEventListener("keydown", e => { if (e.key === "Escape") lb.classList.remove("open"); });
+
+    // Scroll progress bar
+    const progressBar = document.getElementById("scrollProgress");
+    function updateScrollProgress() {
+      const doc = document.documentElement;
+      const max = doc.scrollHeight - window.innerHeight;
+      progressBar.style.width = max > 0 ? `${Math.min(100, (window.scrollY / max) * 100)}%` : "0%";
+    }
+    window.addEventListener("scroll", updateScrollProgress, { passive: true });
+    updateScrollProgress();
+
+    // Scroll reveals (immediately reveal anything inside viewport so tall screenshots never appear blank)
+    const reveals = document.querySelectorAll(".reveal");
+    function revealVisible() {
+      const h = window.innerHeight || 900;
+      reveals.forEach(el => {
+        if (el.getBoundingClientRect().top < h + 80) el.classList.add("in");
+      });
+    }
+    if ("IntersectionObserver" in window) {
+      const io = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) { entry.target.classList.add("in"); io.unobserve(entry.target); }
+        });
+      }, { threshold: 0.08, rootMargin: "0px 0px 40px 0px" });
+      reveals.forEach(el => io.observe(el));
+    } else {
+      reveals.forEach(el => el.classList.add("in"));
+    }
+    window.addEventListener("scroll", revealVisible, { passive: true });
+    window.addEventListener("load", revealVisible);
+    revealVisible();
+
+    applyLang();
+    requestAnimationFrame(tickSim);
+  </script>
+</body>
+</html>
