@@ -147,7 +147,7 @@
 
     /* Install box */
     .install-box {
-      max-width: 840px; margin: 0 auto; background: var(--ink); color: var(--paper);
+      max-width: 980px; margin: 0 auto; background: var(--ink); color: var(--paper);
       border-radius: 15px; overflow: hidden; text-align: left;
       border: 1px solid #312c27;
       box-shadow: 0 22px 52px rgba(30, 27, 24, 0.16), 0 4px 12px rgba(30, 27, 24, 0.08);
@@ -169,7 +169,7 @@
       transition: background 0.15s ease, border-color 0.15s ease;
     }
     .copy-btn:hover { background: #3b352e; border-color: #6b6156; }
-    .install-code { padding: 18px 22px; font-family: var(--mono); font-size: 13px; line-height: 1.65; overflow-x: auto; white-space: pre; }
+    .install-code { padding: 18px 22px; font-family: var(--mono); font-size: 12.6px; line-height: 1.65; overflow-x: auto; white-space: pre; }
     .install-code .c { color: #9c9387; }
 
     /* Reveal animation (safe fallback: CSS never permanently hides content) */
@@ -451,23 +451,77 @@
     }
     .sim-auto-pill.paused i { display: none; }
 
-    /* Case grid */
+    /* Case slideshow (Left image, Right steps) */
     .case-pill {
       display: inline-block; padding: 8px 18px; border-radius: 999px;
       background: var(--card); border: 1px solid var(--line); color: var(--ink-soft);
       font-size: 13.5px; font-weight: 600; margin-top: 16px;
     }
-    .case-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
-    .case-shot {
-      background: var(--card); border: 1px solid var(--line); border-radius: 16px;
-      padding: 10px; box-shadow: 0 10px 28px rgba(30, 27, 24, 0.05);
-      cursor: zoom-in;
-      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.22s ease;
+    .case-slider {
+      display: grid; grid-template-columns: 1.52fr 0.78fr; gap: 22px; align-items: stretch;
+      background: var(--card); border: 1px solid var(--line); border-radius: 22px; padding: 18px;
+      box-shadow: 0 20px 54px rgba(30, 27, 24, 0.08);
     }
-    .case-shot:hover { transform: translateY(-3px); border-color: var(--line-strong); box-shadow: 0 18px 38px rgba(30, 27, 24, 0.10); }
-    .case-shot img { width: 100%; display: block; border-radius: 10px; border: 1px solid #ece7dd; }
-    .case-shot .cap { padding: 10px 6px 4px; font-size: 13px; color: var(--ink-soft); text-align: center; }
-    .case-shot .cap b { color: var(--ink); }
+    .case-stage {
+      position: relative; display: flex; align-items: center; justify-content: center;
+      background: #fbf9f5; border: 1px solid #e5ddd0; border-radius: 14px; overflow: hidden;
+      cursor: zoom-in;
+    }
+    .case-stage img {
+      width: 100%; height: auto; display: block;
+      transition: opacity 0.22s ease;
+    }
+    .case-stage img.swap { opacity: 0.25; }
+    .case-zoom-hint {
+      position: absolute; right: 12px; bottom: 12px;
+      padding: 4px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 600;
+      background: rgba(30, 27, 24, 0.72); color: #f6f3ed; backdrop-filter: blur(4px);
+      pointer-events: none;
+    }
+    .case-panel {
+      display: flex; flex-direction: column; justify-content: space-between; gap: 16px; padding: 6px 4px 2px;
+    }
+    .case-active-info {
+      padding: 14px 16px; border-radius: 13px; background: #fff; border: 1px solid var(--line);
+      border-left: 3.5px solid var(--green);
+    }
+    .case-active-tag {
+      font-family: var(--mono); font-size: 11px; font-weight: 800; color: var(--green);
+      letter-spacing: 0.06em; margin-bottom: 5px;
+    }
+    .case-active-info h3 { font-size: 17px; font-weight: 800; color: var(--ink); margin-bottom: 6px; line-height: 1.3; }
+    .case-active-info p { font-size: 13.5px; color: var(--ink-soft); line-height: 1.58; }
+    .case-steps { display: flex; flex-direction: column; gap: 6px; }
+    .case-step-btn {
+      display: flex; align-items: center; gap: 10px; width: 100%; text-align: left;
+      padding: 9px 12px; border-radius: 10px; border: 1px solid transparent; background: transparent;
+      cursor: pointer; font-size: 13px; font-weight: 600; color: var(--ink-soft);
+      transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+    }
+    .case-step-btn:hover { background: var(--paper-deep); color: var(--ink); }
+    .case-step-btn.active { background: var(--green-soft); border-color: #bfe0ca; color: var(--green); font-weight: 700; }
+    .case-step-btn .cs-num {
+      display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+      width: 22px; height: 22px; border-radius: 50%; font-family: var(--mono); font-size: 11px; font-weight: 800;
+      background: var(--paper-deep); color: var(--muted);
+    }
+    .case-step-btn.active .cs-num { background: var(--green); color: #fff; }
+    .case-controls { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 6px; border-top: 1px solid var(--line); }
+    .case-arrow {
+      padding: 6px 13px; border-radius: 8px; border: 1px solid var(--line-strong);
+      background: #fff; color: var(--ink); font-size: 12.5px; font-weight: 600; cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .case-arrow:hover { border-color: var(--ink); background: var(--paper-deep); }
+    .case-dots { display: flex; gap: 6px; }
+    .case-dot {
+      width: 7px; height: 7px; border-radius: 50%; border: 0; padding: 0;
+      background: #d3c9b9; cursor: pointer; transition: width 0.2s ease, background 0.2s ease;
+    }
+    .case-dot.active { width: 20px; border-radius: 999px; background: var(--green); }
+    @media (max-width: 960px) {
+      .case-slider { grid-template-columns: 1fr; }
+    }
 
     /* 4 Pillars with smooth hover/focus/tap detail drawer */
     .feat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; align-items: start; }
@@ -512,6 +566,11 @@
       transition: grid-template-rows 0.32s cubic-bezier(0.22, 1, 0.36, 1);
     }
     .feat-detail-inner { overflow: hidden; }
+    .feat .hint-mob { display: none; }
+    @media (hover: none), (max-width: 860px) {
+      .feat .hint-desk { display: none; }
+      .feat .hint-mob { display: inline; }
+    }
     .feat:hover .feat-detail, .feat:focus-visible .feat-detail, .feat.expanded .feat-detail {
       grid-template-rows: 1fr;
     }
@@ -598,7 +657,7 @@
     @media (max-width: 900px) {
       .sim-grid, .quad-shell { grid-template-columns: 1fr; }
       .quad-shell { padding: 20px 18px; }
-      .case-grid, .feat-grid, .split-grid { grid-template-columns: 1fr; }
+      .feat-grid, .split-grid { grid-template-columns: 1fr; }
       .nav-links { display: none; }
       .hero { padding-top: 56px; }
       .note-card { grid-template-columns: 1fr; padding: 26px 24px; }
@@ -866,23 +925,26 @@
           <p data-i18n="caseSub">Harness 全程自主解题（查重、匹配模板、核对回读），同时沿着 10 步 Resultflow 稳稳交付并真实落库。</p>
           <span class="case-pill" data-i18n="casePill">7 项 SRM MCP 能力测通 → 10/10 步完成（仅占 24% 上下文）→ 7 份原件归档 → 外部后台落库</span>
         </div>
-        <div class="case-grid reveal reveal-delay-1">
-          <figure class="case-shot" data-full="assets/srm/01_preflight_all_green.webp">
-            <img src="assets/srm/01_preflight_all_green.webp" alt="Pre-flight checks green" loading="lazy" decoding="async" />
-            <figcaption class="cap" data-i18n-html="shot1"><b>① 发布预检全绿</b> · 7 项真实 SRM MCP 能力全测通，双凭证槽就绪</figcaption>
-          </figure>
-          <figure class="case-shot" data-full="assets/srm/02_order_running_4of10.webp">
-            <img src="assets/srm/02_order_running_4of10.webp" alt="Running step 4 of 10" loading="lazy" decoding="async" />
-            <figcaption class="cap" data-i18n-html="shot2"><b>② 长工单自主推进（4/10）</b> · 前 4 步亮绿灯，第 5 步待确认写回（上下文 6.7%）</figcaption>
-          </figure>
-          <figure class="case-shot" data-full="assets/srm/03_order_archived_10of10.webp">
-            <img src="assets/srm/03_order_archived_10of10.webp" alt="10/10 archived" loading="lazy" decoding="async" />
-            <figcaption class="cap" data-i18n-html="shot3"><b>③ 10/10 全部落盘归档</b> · 7 份真实原件收口、主数据写入核对一致</figcaption>
-          </figure>
-          <figure class="case-shot" data-full="assets/srm/04_srm_backend_verified.webp">
-            <img src="assets/srm/04_srm_backend_verified.webp" alt="Verified in live SRM" loading="lazy" decoding="async" />
-            <figcaption class="cap" data-i18n-html="shot4"><b>④ 外部 SRM 后台回验</b> · 真实数据已落库（已去 URL 并模糊背景敏感信息）</figcaption>
-          </figure>
+        <div class="case-slider reveal reveal-delay-1" id="caseSlider">
+          <div class="case-stage" id="caseStage">
+            <img id="caseImg" src="assets/srm/01_preflight_all_green.webp" alt="SRM case screenshot" />
+            <span class="case-zoom-hint" data-i18n="caseZoom">点击放大 ↗</span>
+          </div>
+          <div class="case-panel">
+            <div>
+              <div class="case-active-info">
+                <div class="case-active-tag" id="caseTag">01 / 04</div>
+                <h3 id="caseSlideTitle">发布预检全绿</h3>
+                <p id="caseSlideDesc">7 项真实 SRM MCP 能力发布前逐项测通，测试/生产双凭证槽就绪后才允许正式发布 v1。</p>
+              </div>
+              <div class="case-steps" id="caseSteps" style="margin-top:12px;"></div>
+            </div>
+            <div class="case-controls">
+              <button id="casePrev" class="case-arrow" type="button" data-i18n="casePrev">← 上一步</button>
+              <div class="case-dots" id="caseDots"></div>
+              <button id="caseNext" class="case-arrow" type="button" data-i18n="caseNext">下一步 →</button>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -898,7 +960,7 @@
           <div class="feat reveal" tabindex="0">
             <div class="feat-head-row">
               <div class="feat-icon">01</div>
-              <span class="feat-hint"><span data-i18n="featHint">悬停展开细节</span> <span class="chev">↓</span></span>
+              <span class="feat-hint"><span class="hint-desk" data-i18n="featHint">悬停展开细节</span><span class="hint-mob" data-i18n="featHintMob">点击展开细节</span> <span class="chev">↓</span></span>
             </div>
             <h3 data-i18n="f1Title">注意力拉回</h3>
             <p data-i18n="f1Desc">工单状态与缺口活在对话之外的独立引擎里。即便经历多轮噪音或上下文压缩，引擎也会通过精简焦点视图与结构化拒绝（缺件或文件名不符直接报错）把 Harness 注意力拉回客观缺口。</p>
@@ -913,7 +975,7 @@
           <div class="feat amber-card reveal reveal-delay-1" tabindex="0">
             <div class="feat-head-row">
               <div class="feat-icon amber">02</div>
-              <span class="feat-hint"><span data-i18n="featHint">悬停展开细节</span> <span class="chev">↓</span></span>
+              <span class="feat-hint"><span class="hint-desk" data-i18n="featHint">悬停展开细节</span><span class="hint-mob" data-i18n="featHintMob">点击展开细节</span> <span class="chev">↓</span></span>
             </div>
             <h3 data-i18n="f2Title">能力封印</h3>
             <p data-i18n-html="f2Desc">企业连接器（<code>HTTP</code> / <code>MCP</code> / <code>Python</code>）与日常对话 MCP 池物理隔离。高风险外部工具默认封存在后端，前置原件齐备前 Agent 不可见、不可调；解封后预览参数、经确认由工单引擎代理执行并留存原始回执。</p>
@@ -928,7 +990,7 @@
           <div class="feat reveal reveal-delay-2" tabindex="0">
             <div class="feat-head-row">
               <div class="feat-icon">03</div>
-              <span class="feat-hint"><span data-i18n="featHint">悬停展开细节</span> <span class="chev">↓</span></span>
+              <span class="feat-hint"><span class="hint-desk" data-i18n="featHint">悬停展开细节</span><span class="hint-mob" data-i18n="featHintMob">点击展开细节</span> <span class="chev">↓</span></span>
             </div>
             <h3 data-i18n="f3Title">工单飞轮</h3>
             <p data-i18n="f3Desc">完结工单的真实原件自动归档进企业台账（带 SHA-256 摘要，跨部门按模板权限隔离），成为下一次任务的有力依据；同时只如实记录重做/跳过/拒绝等真实摩擦数据，持续驱动模板演化。</p>
@@ -943,7 +1005,7 @@
           <div class="feat amber-card reveal reveal-delay-3" tabindex="0">
             <div class="feat-head-row">
               <div class="feat-icon amber">04</div>
-              <span class="feat-hint"><span data-i18n="featHint">悬停展开细节</span> <span class="chev">↓</span></span>
+              <span class="feat-hint"><span class="hint-desk" data-i18n="featHint">悬停展开细节</span><span class="hint-mob" data-i18n="featHintMob">点击展开细节</span> <span class="chev">↓</span></span>
             </div>
             <h3 data-i18n="f4Title">技能飞轮</h3>
             <p data-i18n-html="f4Desc">把流程约束从 <code>SKILL.md</code> 剥离交给工单后，企业技能池终于回归纯粹的专业手艺；个人在办理中沉淀的有效修订可直接提审回流企业技能池，让团队手艺随真实任务越跑越厚。</p>
@@ -1005,7 +1067,7 @@
 
   <footer>
     <div class="container foot-row">
-      <div>© 2026 Pulla · Source-Available (Pulla Community License v1.0)</div>
+      <div data-i18n-html="footCopy">© 2026 Pulla · 个人与企业内部自部署免费 · <a href="https://github.com/pulla-ai/pulla/blob/main/LICENSE" target="_blank" rel="noopener" style="text-decoration:underline;">Pulla Community License v1.0</a></div>
       <div class="foot-links">
         <a href="docs/" data-i18n="footDocs">帮助文档</a>
         <a href="docs/#PHILOSOPHY" data-i18n="footPhil">产品哲学</a>
@@ -1051,7 +1113,7 @@
         archImg: "assets/architecture-vs-workflow-3col-cn.webp",
         simTag: "自动演示",
         simTitle: "Resultflow 互动灯轨",
-        simSub: "无需动手，自动演完「失忆交错 → 拒绝拉回 → 解封工具 → 代理归档」；悬停可暂停，也能随时点按钮跳转。",
+        simSub: "无需动手，自动演完「失忆交错 → 拒绝拉回 → 解封工具 → 代理归档」；也可随时点按钮跳转。",
         simOrderName: "工单 · 月度对账与结账入账（演示）",
         simLeftHead: "Harness 自由解题区",
         simRightHead: "Resultflow 系统引擎",
@@ -1063,13 +1125,10 @@
         caseTitle: "真实生产闭环：企业内部 SRM 的 10 步 Resultflow",
         caseSub: "Harness 全程自主解题（查重、匹配模板、核对回读），同时沿着 10 步 Resultflow 稳稳交付并真实落库。",
         casePill: "7 项 SRM MCP 能力测通 → 10/10 步完成（仅占 24% 上下文）→ 7 份原件归档 → 外部后台落库",
-        shot1: '<b>① 发布预检全绿</b> · 7 项真实 SRM MCP 能力全测通，双凭证槽就绪',
-        shot2: '<b>② 长工单自主推进（4/10）</b> · 前 4 步亮绿灯，第 5 步待确认写回（上下文 6.7%）',
-        shot3: '<b>③ 10/10 全部落盘归档</b> · 7 份真实原件收口、主数据写入核对一致',
-        shot4: '<b>④ 外部 SRM 后台回验</b> · 真实数据已落库（已去 URL 并模糊背景敏感信息）',
+        caseZoom: "点击放大 ↗", casePrev: "← 上一步", caseNext: "下一步 →",
         mechTag: "系统边界",
-        mechTitle: "四大核心机制", mechSub: "过程自由，结果锚定。鼠标悬停卡片可展开机制细节。",
-        featHint: "悬停展开细节",
+        mechTitle: "四大核心机制", mechSub: "过程自由，结果锚定。",
+        featHint: "悬停展开细节", featHintMob: "点击展开细节",
         f1Title: "注意力拉回", f1Desc: "工单状态与缺口活在对话之外的独立引擎里。即便经历多轮噪音或上下文压缩，引擎也会通过精简焦点视图与结构化拒绝（缺件或文件名不符直接报错）把 Harness 注意力拉回客观缺口。",
         f1More: '<li><b>独立状态之外的真相</b>：缺哪份原件、叫什么名字与后缀，都以引擎侧记录为准，不指望模型靠记忆复述 SOP。</li><li><b>结构化拒绝</b>：交错文件、漏交原件或只做口头汇报，都会直接返回明确报错原因，强制把注意力拉回正轨。</li><li><b>低噪音焦点视图</b>：每轮仅同步当前缺口与必要上下文，避免把长历史和整本规则重新塞爆窗口。</li>',
         f2Title: "能力封印", f2Desc: '企业连接器（<code>HTTP</code> / <code>MCP</code> / <code>Python</code>）与日常对话 MCP 池物理隔离。高风险外部工具默认封存在后端，前置原件齐备前 Agent 不可见、不可调；解封后预览参数、经确认由工单引擎代理执行并留存原始回执。',
@@ -1093,6 +1152,7 @@
         noteBody: '<p>过去两年在电商和供应链一线推 AI 落地时，我踩过几乎所有常见的坑：Workflow 越画越像蜘蛛网，一遇业务例外就崩；大 Skill 写了几千字，长任务一压缩注意力还是飘；把 Agent 关进后端状态机里，它又蠢得只剩填空。</p><p>但只要在个人终端里用过一次 Harness，谁都看得见那种效率爆炸。<b>我不相信企业落地只能二选一</b>——要么放任它裸奔，要么把它的手脚绑回流程图。</p><p>Pulla 做的是一件很朴素的尝试：把「必须交出什么结果、什么时候才能碰外部系统」变成独立于对话的硬灯轨，其余所有怎么解题的自由，原封不动还给智能。</p><p>它还在真实业务里持续打磨。如果你也正被碎裂的 Workflow 或失忆的长任务折磨，欢迎装起来试一单，或者在 GitHub 上直接拍砖。</p>',
         noteAuthor: "— 孟敏健 · Pulla 发起人",
         noteCta: "去 GitHub 聊聊你的场景 →",
+        footCopy: '© 2026 Pulla · 个人与企业内部自部署免费（仅限对外多租户托管转售需授权） · <a href="https://github.com/pulla-ai/pulla/blob/main/LICENSE" target="_blank" rel="noopener" style="text-decoration:underline;">Pulla Community License v1.0</a>',
         footDocs: "帮助文档", footPhil: "产品哲学", footEssay: "后 Workflow 时代"
       },
       en: {
@@ -1119,7 +1179,7 @@
         archImg: "assets/architecture-vs-workflow-3col-en.webp",
         simTag: "Auto-Playing Demo",
         simTitle: "Resultflow Lamp Track",
-        simSub: "Sit back and watch it cycle through context drift → structured rejection → capability unlock → archived receipt. Hover to pause, or click any step anytime.",
+        simSub: "Sit back and watch it cycle through context drift → structured rejection → capability unlock → archived receipt. Click any step anytime.",
         simOrderName: "Order · Month-End Reconciliation & Posting (Demo)",
         simLeftHead: "Free Harness Workspace",
         simRightHead: "Resultflow Engine",
@@ -1131,13 +1191,10 @@
         caseTitle: "Real-World Run: 10-Step Resultflow on Internal SRM",
         caseSub: "The harness solves freely (dedup checks, template matching, read-back verification) while landing every milestone along a 10-step Resultflow.",
         casePill: "7 SRM MCP capabilities verified → 10/10 steps (24% context) → 7 originals archived → persisted in live SRM",
-        shot1: '<b>1. Pre-flight green</b> · 7 live SRM MCP capabilities verified; test &amp; prod credential slots ready',
-        shot2: '<b>2. Long run in progress (4/10)</b> · First 4 steps lit green; step 5 paused for write approval (6.7% context)',
-        shot3: '<b>3. 10/10 archived</b> · 7 originals sealed on disk; all master records written &amp; verified',
-        shot4: '<b>4. Verified in live SRM</b> · Record persisted in backend (URL removed &amp; background blurred)',
+        caseZoom: "Click to zoom ↗", casePrev: "← Prev", caseNext: "Next →",
         mechTag: "System Boundaries",
-        mechTitle: "Four Core Mechanisms", mechSub: "Free process. Anchored results. Hover any card for deeper engineering details.",
-        featHint: "Hover for details",
+        mechTitle: "Four Core Mechanisms", mechSub: "Free process. Anchored results.",
+        featHint: "Hover for details", featHintMob: "Tap for details",
         f1Title: "Attention Pull-Back", f1Desc: "Work-order state lives outside the conversation in an independent engine. Even after noisy long runs or context compaction, compact focus views and structured rejections (naming the exact missing file) pull harness attention back to objective gaps.",
         f1More: '<li><b>Source of truth outside chat</b>: required files, names, and extensions live in the engine instead of hoping the model remembers SOPs.</li><li><b>Structured rejections</b>: wrong files, missing artifacts, or verbal summaries trigger explicit errors that snap attention back immediately.</li><li><b>Compact focus views</b>: each turn feeds only open gaps and essential context, keeping long-running windows clean and sharp.</li>',
         f2Title: "Sealed Capabilities", f2Desc: 'Enterprise connectors (<code>HTTP</code> / <code>MCP</code> / <code>Python</code>) stay physically separated from daily chat MCP tools. High-risk external tools stay hidden in the backend until prerequisites exist, then preview parameters for confirmation, execute through the engine proxy, and store raw receipts.',
@@ -1161,6 +1218,7 @@
         noteBody: '<p>Over the past two years rolling out AI in e-commerce and supply-chain operations, I hit almost every wall: workflows tangled into spaghetti the moment exceptions appeared; giant Skills drifted right after context compaction; state-machine harnesses reduced smart models into glorified form-fillers.</p><p>Yet anyone who has used a personal harness knows how explosive that productivity is. <b>I refuse to believe enterprises only get two choices</b> — let it run wild, or tie its hands back to a flowchart.</p><p>Pulla is a simple bet: turn "what real outputs must exist, and when external tools unlock" into a hard lamp track outside the chat — and hand every bit of problem-solving freedom right back to intelligence.</p><p>It is still being honed inside real business runs. If brittle workflows or forgetful long runs have burned you too, spin it up on one real task and tell me what broke on GitHub.</p>',
         noteAuthor: "— Minjian Meng · Creator of Pulla",
         noteCta: "Share your case on GitHub →",
+        footCopy: '© 2026 Pulla · Free for personal &amp; internal enterprise self-hosting · <a href="https://github.com/pulla-ai/pulla/blob/main/LICENSE" target="_blank" rel="noopener" style="text-decoration:underline;">Pulla Community License v1.0</a>',
         footDocs: "Docs", footPhil: "Philosophy", footEssay: "Post-Workflow Essay"
       }
     };
@@ -1346,30 +1404,24 @@
       updateAutoPill();
     }
 
-    // Simulator auto-play loop (pauses on hover, hidden tab, or manual toggle)
+    // Simulator auto-play loop (keeps playing even on hover; manual pause button available)
     const simSequence = ["init", "rejected", "unlocked", "done"];
     const simDurations = { init: 2400, rejected: 3800, unlocked: 3400, done: 3800 };
     const prefersReduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let autoPlay = !prefersReduced;
-    let simHover = false;
     let simElapsed = 0;
     let lastFrameTs = null;
     const simAutoBar = document.getElementById("simAutoBar");
     const simAutoPill = document.getElementById("btnAutoToggle");
     const simAutoText = document.getElementById("simAutoText");
-    const simShell = document.querySelector(".sim-shell");
 
     function updateAutoPill() {
       const zh = lang === "zh";
-      const running = autoPlay && !simHover && !document.hidden;
+      const running = autoPlay && !document.hidden;
       simAutoPill.classList.toggle("paused", !running);
-      if (!autoPlay) {
-        simAutoText.textContent = zh ? "▶ 继续自动演示" : "▶ Resume Auto";
-      } else if (simHover) {
-        simAutoText.textContent = zh ? "悬停已暂停" : "Paused on hover";
-      } else {
-        simAutoText.textContent = zh ? "自动演示中" : "Auto-playing";
-      }
+      simAutoText.textContent = autoPlay
+        ? (zh ? "自动演示中" : "Auto-playing")
+        : (zh ? "▶ 继续自动演示" : "▶ Resume Auto");
     }
 
     function jumpSim(nextState) {
@@ -1383,7 +1435,7 @@
       if (lastFrameTs === null) lastFrameTs = ts;
       const dt = Math.min(200, ts - lastFrameTs);
       lastFrameTs = ts;
-      if (autoPlay && !simHover && !document.hidden) {
+      if (autoPlay && !document.hidden) {
         simElapsed += dt;
         const dur = simDurations[simState];
         simAutoBar.style.width = `${Math.min(100, (simElapsed / dur) * 100)}%`;
@@ -1398,8 +1450,6 @@
       requestAnimationFrame(tickSim);
     }
 
-    simShell.addEventListener("mouseenter", () => { simHover = true; updateAutoPill(); });
-    simShell.addEventListener("mouseleave", () => { simHover = false; lastFrameTs = null; updateAutoPill(); });
     document.addEventListener("visibilitychange", () => { lastFrameTs = null; updateAutoPill(); });
     simAutoPill.addEventListener("click", () => { autoPlay = !autoPlay; lastFrameTs = null; updateAutoPill(); });
 
@@ -1521,6 +1571,70 @@
       }, 3400);
     }
 
+    // Real-World SRM Case Slideshow
+    const caseSlides = [
+      {
+        src: "assets/srm/01_preflight_all_green.webp",
+        zh: { title: "发布预检全绿", desc: "7 项真实 SRM MCP 能力发布前逐项测通，测试 / 生产双凭证槽均已就绪，体检通过后才生成不可变版本 v1。" },
+        en: { title: "Pre-flight all green", desc: "All 7 live SRM MCP capabilities pass pre-flight checks with isolated test and prod credential slots before publishing v1." }
+      },
+      {
+        src: "assets/srm/02_order_running_4of10.webp",
+        zh: { title: "长工单自主推进（4/10）", desc: "前 4 步（确认信息、供应商建档、建档回读、模板匹配）依次亮绿灯；第 5 步待确认写回，此时上下文仅占 6.7%。" },
+        en: { title: "Long run in progress (4/10)", desc: "First 4 steps light green while step 5 waits for write confirmation — total context is only 6.7%." }
+      },
+      {
+        src: "assets/srm/03_order_archived_10of10.webp",
+        zh: { title: "10/10 全部落盘归档", desc: "7 份真实交付原件收口归档，新建供应商、SPU、SKU、物料、工费全数写入且失败项为 0，全单仅用 24% 上下文。" },
+        en: { title: "10/10 archived", desc: "All 7 real originals land and archive with zero failures across supplier, SPU, SKU, material, and labor writes (24% context)." }
+      },
+      {
+        src: "assets/srm/04_srm_backend_verified.webp",
+        zh: { title: "外部 SRM 后台回验", desc: "在真实业务系统后台确认主数据已成功落库（已移除地址栏并对背景敏感信息做模糊脱敏）。" },
+        en: { title: "Verified in live SRM", desc: "Confirmed persisted directly inside the live internal SRM backend (URL removed and surrounding data blurred)." }
+      }
+    ];
+    let caseIdx = 0;
+    const caseImg = document.getElementById("caseImg");
+    const caseTag = document.getElementById("caseTag");
+    const caseSlideTitle = document.getElementById("caseSlideTitle");
+    const caseSlideDesc = document.getElementById("caseSlideDesc");
+    const caseStepsEl = document.getElementById("caseSteps");
+    const caseDotsEl = document.getElementById("caseDots");
+
+    function renderCase(animate) {
+      const s = caseSlides[caseIdx];
+      const t = s[lang];
+      caseTag.textContent = `0${caseIdx + 1} / 0${caseSlides.length}`;
+      caseSlideTitle.textContent = t.title;
+      caseSlideDesc.textContent = t.desc;
+      if (animate) {
+        caseImg.classList.add("swap");
+        setTimeout(() => { caseImg.src = s.src; caseImg.classList.remove("swap"); }, 120);
+      } else {
+        caseImg.src = s.src;
+      }
+      caseStepsEl.innerHTML = caseSlides.map((item, i) => `
+        <button class="case-step-btn ${i === caseIdx ? "active" : ""}" type="button" data-ci="${i}">
+          <span class="cs-num">${i + 1}</span>
+          <span>${item[lang].title}</span>
+        </button>
+      `).join("");
+      caseDotsEl.innerHTML = caseSlides.map((_, i) => `
+        <button class="case-dot ${i === caseIdx ? "active" : ""}" type="button" data-ci="${i}" aria-label="Slide ${i + 1}"></button>
+      `).join("");
+      document.querySelectorAll("[data-ci]").forEach(b => b.addEventListener("click", () => {
+        const next = Number(b.getAttribute("data-ci"));
+        if (next !== caseIdx) { caseIdx = next; renderCase(true); }
+      }));
+    }
+    document.getElementById("casePrev").addEventListener("click", () => {
+      caseIdx = (caseIdx - 1 + caseSlides.length) % caseSlides.length; renderCase(true);
+    });
+    document.getElementById("caseNext").addEventListener("click", () => {
+      caseIdx = (caseIdx + 1) % caseSlides.length; renderCase(true);
+    });
+
     function applyLang() {
       const d = i18n[lang];
       document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
@@ -1532,6 +1646,7 @@
       renderCode();
       renderSim();
       renderQuad();
+      renderCase(false);
     }
 
     // Install tabs & copy
@@ -1552,9 +1667,9 @@
 
     const lb = document.getElementById("lightbox");
     const lbImg = document.getElementById("lbImg");
-    document.querySelectorAll(".case-shot").forEach(fig => fig.addEventListener("click", () => {
-      lbImg.src = fig.getAttribute("data-full"); lb.classList.add("open");
-    }));
+    document.getElementById("caseStage").addEventListener("click", () => {
+      lbImg.src = caseSlides[caseIdx].src; lb.classList.add("open");
+    });
     lb.addEventListener("click", () => lb.classList.remove("open"));
     document.addEventListener("keydown", e => { if (e.key === "Escape") lb.classList.remove("open"); });
 
