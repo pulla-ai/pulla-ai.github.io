@@ -191,7 +191,7 @@
       transition: box-shadow 0.25s ease, border-color 0.25s ease;
     }
     .frame-card:hover { border-color: var(--line-strong); box-shadow: 0 26px 68px rgba(30, 27, 24, 0.11); }
-    .frame-card img { width: 100%; display: block; border-radius: 12px; border: 1px solid #ece7dd; }
+    .frame-card img, .frame-card video { width: 100%; display: block; border-radius: 12px; border: 1px solid #ece7dd; background: #fbf9f5; }
     .frame-cap { text-align: center; font-size: 13.5px; color: var(--muted); margin: 14px auto 0; max-width: 820px; }
 
     /* Sections */
@@ -671,7 +671,9 @@
     <section class="demo-section">
       <div class="container reveal">
         <div class="frame-card">
-          <img src="assets/demo-green-lamps.gif" alt="Pulla live Resultflow demo" />
+          <video autoplay loop muted playsinline preload="metadata" poster="assets/demo-green-lamps-poster.webp" aria-label="Pulla live Resultflow demo">
+            <source src="assets/demo-green-lamps.mp4" type="video/mp4" />
+          </video>
         </div>
         <p class="frame-cap" data-i18n="demoCap">左侧保留 Harness 自由探索解题；右侧沿着 Resultflow 持续锚定「现在还需要什么？」——每份真实原件落盘后逐盏点亮绿灯，前置齐备后解封外部工具。</p>
       </div>
@@ -798,7 +800,7 @@
         </div>
         <p class="sop-line reveal reveal-delay-1" data-i18n-html="sopLine"><b>SOP 用来托住下限，不该用来锁死顶尖员工和 Agent 的上限。</b> 在守住结果边界的前提下，Agent 可以跳出死板流程，自由地、甚至超标准地完成任务。</p>
         <div class="frame-card reveal reveal-delay-2">
-          <img id="archImg" src="assets/architecture-vs-workflow-3col-cn.png" alt="Architecture comparison" />
+          <img id="archImg" src="assets/architecture-vs-workflow-3col-cn.webp" alt="Architecture comparison" loading="lazy" decoding="async" />
         </div>
       </div>
     </section>
@@ -865,20 +867,20 @@
           <span class="case-pill" data-i18n="casePill">7 项 SRM MCP 能力测通 → 10/10 步完成（仅占 24% 上下文）→ 7 份原件归档 → 外部后台落库</span>
         </div>
         <div class="case-grid reveal reveal-delay-1">
-          <figure class="case-shot" data-full="assets/srm/01_preflight_all_green.png">
-            <img src="assets/srm/01_preflight_all_green.png" alt="Pre-flight checks green" />
+          <figure class="case-shot" data-full="assets/srm/01_preflight_all_green.webp">
+            <img src="assets/srm/01_preflight_all_green.webp" alt="Pre-flight checks green" loading="lazy" decoding="async" />
             <figcaption class="cap" data-i18n-html="shot1"><b>① 发布预检全绿</b> · 7 项真实 SRM MCP 能力全测通，双凭证槽就绪</figcaption>
           </figure>
-          <figure class="case-shot" data-full="assets/srm/02_order_running_4of10.png">
-            <img src="assets/srm/02_order_running_4of10.png" alt="Running step 4 of 10" />
+          <figure class="case-shot" data-full="assets/srm/02_order_running_4of10.webp">
+            <img src="assets/srm/02_order_running_4of10.webp" alt="Running step 4 of 10" loading="lazy" decoding="async" />
             <figcaption class="cap" data-i18n-html="shot2"><b>② 长工单自主推进（4/10）</b> · 前 4 步亮绿灯，第 5 步待确认写回（上下文 6.7%）</figcaption>
           </figure>
-          <figure class="case-shot" data-full="assets/srm/03_order_archived_10of10.png">
-            <img src="assets/srm/03_order_archived_10of10.png" alt="10/10 archived" />
+          <figure class="case-shot" data-full="assets/srm/03_order_archived_10of10.webp">
+            <img src="assets/srm/03_order_archived_10of10.webp" alt="10/10 archived" loading="lazy" decoding="async" />
             <figcaption class="cap" data-i18n-html="shot3"><b>③ 10/10 全部落盘归档</b> · 7 份真实原件收口、主数据写入核对一致</figcaption>
           </figure>
-          <figure class="case-shot" data-full="assets/srm/04_srm_backend_verified.png">
-            <img src="assets/srm/04_srm_backend_verified.png" alt="Verified in live SRM" />
+          <figure class="case-shot" data-full="assets/srm/04_srm_backend_verified.webp">
+            <img src="assets/srm/04_srm_backend_verified.webp" alt="Verified in live SRM" loading="lazy" decoding="async" />
             <figcaption class="cap" data-i18n-html="shot4"><b>④ 外部 SRM 后台回验</b> · 真实数据已落库（已去 URL 并模糊背景敏感信息）</figcaption>
           </figure>
         </div>
@@ -1046,7 +1048,7 @@
         qn3: "Pulla Resultflow", qc3: "高责任 · 高效率",
         principleQuote: '<b>Agent 时代企业化的第一性原理</b>：既然一切皆为混沌，能交给 Agent 的就全部交给 Agent——在流程或代码里穷举 case 注定追不上现实。把解题自由还给智能，把<b>可控、可沉淀与飞轮</b>交给系统。',
         sopLine: '<b>SOP 用来托住下限，不该用来锁死顶尖员工和 Agent 的上限。</b> 在守住结果边界的前提下，Agent 可以跳出死板流程，自由地、甚至超标准地完成任务。',
-        archImg: "assets/architecture-vs-workflow-3col-cn.png",
+        archImg: "assets/architecture-vs-workflow-3col-cn.webp",
         simTag: "自动演示",
         simTitle: "Resultflow 互动灯轨",
         simSub: "无需动手，自动演完「失忆交错 → 拒绝拉回 → 解封工具 → 代理归档」；悬停可暂停，也能随时点按钮跳转。",
@@ -1114,7 +1116,7 @@
         qn3: "Pulla Resultflow", qc3: "High Resp. · High Eff.",
         principleQuote: '<b>First principle for enterprise AI in the Agent era</b>: because everything is chaos, hand everything that can belong to the agent back to the agent — enumerating cases in workflows or code can never keep up with reality. Give problem-solving freedom to intelligence, and leave <b>control, compounding assets, and the flywheel</b> to the system.',
         sopLine: '<b>SOPs raise the floor for routine execution — they should never cap top performers or capable agents.</b> Within clear result boundaries, agents can step outside rigid SOPs and deliver freely, even beyond the standard.',
-        archImg: "assets/architecture-vs-workflow-3col-en.png",
+        archImg: "assets/architecture-vs-workflow-3col-en.webp",
         simTag: "Auto-Playing Demo",
         simTitle: "Resultflow Lamp Track",
         simSub: "Sit back and watch it cycle through context drift → structured rejection → capability unlock → archived receipt. Hover to pause, or click any step anytime.",
